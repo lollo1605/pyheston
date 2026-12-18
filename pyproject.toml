@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyheston"
+dynamic = ["version", "readme", "dependencies"]
+requires-python = ">=3.12"
+authors = [{ name = "Lorenzo Guerini", email = "lorenzo.guerini92@gmail.com" }]
+description = "A Python package for Heston model option pricing."
+keywords = ["Heston model", "Option Pricing", "Volatility Surface"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Financial and Insurance Industry",
+  "License :: Other/Proprietary License",
+  "Natural Language :: English",
+  "Operating System :: POSIX :: Windows",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Office/Business :: Financial",
+]
+
+[project.optional-dependencies]
+dev = ["black", "pytest"]
+
+[project.urls]
+Homepage = "https://github.com/lollo1605/heston-chebyshev"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = [
+  "pyheston*",
+  "pyheston_gpu*",
+] # alternatively: `exclude = ["additional*"]`
+namespaces = false
+
+[tool.setuptools.dynamic]
+dependencies = { file = "requirements.txt" }
+readme = { file = "README.md", content-type = "text/markdown" }
+

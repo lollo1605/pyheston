@@ -1,0 +1,26 @@
+# create environment with: conda env create -f environment.yml
+# activate with: conda activate pyheston
+# to enforce strict channel priority, use: conda config --set channel_priority strict
+name: pyheston
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13
+  - numpy
+  - scipy
+  - numba
+  - mkl_fft
+  - pip
+  - cupy
+  - cuda
+  - matplotlib
+  - tqdm
+  - parameterized
+  - pytest
+  - pandas
+  - pip:
+      - rocket-fft
+      - --editable .
+variables:
+  NUMBA_THREADING_LAYER: omp
+  NUMBA_NUM_THREADS: "8"
