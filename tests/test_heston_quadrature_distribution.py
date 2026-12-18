@@ -15,6 +15,9 @@ def models(request):
     if request.param == "cpu":
         return HestonQuadrature, HestonChebyshev, {}
 
+    if HestonChebyshevGPU is HestonChebyshev:
+        pytest.skip("CuPy is not installed")
+
     dtype = np.float32 if request.param == "gpu32" else np.float64
     return HestonQuadratureGPU, HestonChebyshevGPU, {"dtype": dtype}
 

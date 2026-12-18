@@ -1,8 +1,15 @@
 from functools import lru_cache
 
 import numpy as np
-from mkl_fft import fft
-from numba import njit
+from numba import guvectorize, njit
+from scipy.fft import dct as scipy_dct
+
+try:
+    from mkl_fft import fft
+except ImportError:
+    HAS_MKL = False
+else:
+    HAS_MKL = True
 
 
 @lru_cache(128)
@@ -27,22 +34,18 @@ def _tweak(n, N):
     return tw
 
 
-@njit("void(c16[::1], c16[::1])", cache=True)
-def _postprocess_dct(c_dct, tw):
-    """Post-process the FFT result to get DCT-II. Postprocessing is done in-place."""
-
+@njit("(c16[:], c16[:])", cache=True)
+def _postprocess_dct_1d(c_dct, tw):
     n = c_dct.size
     n_max = n // 2 + 1
 
-    c_dct[0] *= tw[0]
+    c_dct[0] = c_dct[0] * tw[0]
 
     for i in range(1, n_max):
-        # input data
         _twi = tw[i]
         amb = c_dct[i] - c_dct[n - i]
         apb = c_dct[i] + c_dct[n - i]
 
-        # process data in place
         c_dct[i] = complex(
             _twi.real * apb.real - _twi.imag * amb.imag,
             _twi.real * apb.imag + _twi.imag * amb.real,
@@ -53,54 +56,45 @@ def _postprocess_dct(c_dct, tw):
         )
 
 
-def dct(x):
-    """DCT implementation based on mkl_fft. Input is assumed complex"""
-    n = x.size
-
-    # Type 2 DCT is calculated using N FFT (Makhoul)
-    x_shuffl = x[_shuffle_index(n)]
-
-    # R2C FFT
-    c_dct = fft(x_shuffl)
-
-    # postprocessing
-    tw = _tweak(n // 2 + 1, n)
-    _postprocess_dct(c_dct, tw)
-
-    return c_dct
+@guvectorize(
+    "(c16[:], c16[:])",
+    "(n),(m)",
+    nopython=True,
+    cache=True,
+)
+def _postprocess_dct(c_dct, tw):
+    """Postprocess FFT vectors along the last axis; output may alias the input."""
+    _postprocess_dct_1d(c_dct, tw)
 
 
-if __name__ == "__main__":
+def dct(x, workers=None, axis=0):
+    """
+    Chebyshev coefficients along axis (default 0), using MKL when available.
+    """
+    assert x.ndim >= 1, "dct expects at least one dimension"
+    x = np.asarray(x, dtype=np.complex128)
+    n = x.shape[axis]
 
-    import scipy.fft
-    import time
+    if not HAS_MKL:
+        # use scipy DCT-II
+        coef = scipy_dct(x, type=2, axis=axis, norm="forward", workers=workers)
+        coef.swapaxes(axis, -1)[..., 1:] *= 2.0
+        return np.ascontiguousarray(coef)
 
-    # DCT sizes to test
-    sizes = [2**3, 2**6, 2**8, 2**10, 2**12, 2**14, 2**16, 2**18, 2**20]
+    # Batched complex DCT-II via an N-point FFT (Makhoul).
+    elif x.ndim == 1:
+        # fast path for 1D input
+        c_dct = fft(x[_shuffle_index(n)])
+        _postprocess_dct_1d(c_dct, _tweak(n // 2 + 1, n))
+        return c_dct
 
-    # Number of repetitions for timing
-    repeats = 1000
+    else:
+        # more general path for multi-dimensional input
+        x = x.swapaxes(axis, -1)
+        x_shuffl = np.take(x, _shuffle_index(n), axis=-1)
+        c_dct = fft(x_shuffl, axis=-1)
 
-    # Print summary table
-    print("\nSummary:")
-    print(f"{'Size':>8} {'MKL DCT-II':>12} {'SciPy DCT-II':>14}")
+        tw = _tweak(n // 2 + 1, n)
+        _postprocess_dct(c_dct, tw)
 
-    for N in sizes:
-        x = np.random.randn(N) + 1j * np.random.randn(N)
-
-        # Warmup MKL
-        dct(x)
-        t0 = time.time()
-        for _ in range(repeats):
-            c_dct_mkl = dct(x)
-        dct_time = (time.time() - t0) / repeats
-
-        # Warmup SciPy
-        scipy.fft.dct(x, type=2, norm="forward")
-        t0 = time.time()
-        for _ in range(repeats):
-            c_dct_sp = scipy.fft.dct(x, type=2, norm="forward")
-            c_dct_sp[1:] *= 2.0
-        scipy_dct_time = (time.time() - t0) / repeats
-
-        print(f"{N:>8} {dct_time:>12.6f} {scipy_dct_time:>14.6f}")
+        return np.ascontiguousarray(c_dct.swapaxes(-1, axis))

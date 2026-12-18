@@ -1,9 +1,9 @@
 import numpy as np
 from numba import guvectorize, njit, prange
-from rocket_fft import dct
 
 from pyheston.heston.characteristic import scale, v0_bs
-from pyheston.heston.chebyshev.common import calc_i0
+from pyheston.heston.chebyshev.common import heston_integral_chebyshev_grad
+from pyheston.heston.chebyshev.dct import dct
 from pyheston.heston.pricing import _integrand_price
 from pyheston.heston.pricing_gradient import _heston_grad, _integrand_scaled_grad
 
@@ -24,127 +24,90 @@ def _h_price(x, alpha, t, v0, v0b, params, c, v, out):
 
 
 @njit(
-    "Tuple((c16[::1], c16[:, ::1]))(f8[::1], f8, f8, f8, f8, f8[::1], f8, f8[::1], i8)",
-    cache=True,
+    "(f8[::1], f8, f8, f8, f8, f8[::1], f8[::1], f8, c16[::1], c16[:, ::1])",
     parallel=True,
-)
-def chebyshev_coef_multi(x, alpha, t, v0, v0b, params, c, v, nthreads):
-    """
-    Calculate the chebyshev coefficients of the integrand. Maximum degree of coefficients is provided.
-    """
-
-    # create array. All operations are done on these array
-    n = len(x)
-    y = np.empty(n, dtype=np.complex128)
-    grad_y = np.empty((n, 5), dtype=np.complex128)
-
-    # calculate function at Chebyshev points. To prevent creating new arrays, these are saved in coef and grad_coef
-    foo = 1.0 / (2.0 * c)
-    for i in prange(n):
-        _int, _grad_int = _integrand_scaled_grad(x[i] / c, alpha, t, v0, v0b, params, c)
-
-        boo = v[i] * foo
-        y[i] = _int * boo
-        grad_y[i] = _grad_int * boo
-
-    # DCT setup
-    ax = np.array([0], dtype=np.int64)
-    typ = np.int64(2)
-    fct = np.float64(1 / 2 / n)
-    # Run DCT
-    dct(y.real, y.real, ax, typ, fct, False, nthreads)
-    dct(y.imag, y.imag, ax, typ, fct, False, nthreads)
-    y[1:] *= 2.0
-
-    # DCT of gradient
-    dct(grad_y.real, grad_y.real, ax, typ, fct, False, nthreads)
-    dct(grad_y.imag, grad_y.imag, ax, typ, fct, False, nthreads)
-    grad_y[1:] *= 2.0
-
-    return y, grad_y
-
-
-@njit("Tuple((f8, f8[::1]))(f8, f8, c16[::1], c16[:, ::1], c16)", cache=True)
-def heston_integral_multi(log_fwdk, c, coef, grad_coef, i0):
-    """Calculate Heston integral"""
-
-    l = log_fwdk / c
-    l2 = l**2
-
-    heston_int = coef[-1]
-    grad_heston_int = grad_coef[-1]
-
-    # Use a modified Horner's rule
-    for i in np.arange(len(coef) - 1, 0, -1):
-        c = (1 - 2 * i) / (i**2 + l2)
-        zi = complex(c * i + 1, c * l)
-        heston_int = heston_int * zi + coef[i - 1]
-        grad_heston_int = grad_heston_int * zi + grad_coef[i - 1]
-
-    heston_int *= i0
-    grad_heston_int *= i0
-
-    return heston_int.real, np.ascontiguousarray(grad_heston_int.real)
-
-
-@njit(
-    "Tuple((f8[::1], f8[:, ::1]))(f8[::1], f8, f8[::1], f8, f8, f8, f8[::1], f8[::1], f8[::1], f8, b1, i8)",
     cache=True,
-    parallel=True,
 )
-def heston_multi(
-    k, fwd, log_fwdk, disc, t, v0, params, x, v, alpha, flag_call, nthreads
-):
-    """
-    The function implements a caching mechanism to reduce the number of calls to characteristic function.
-    ind_t is used to map t to the parameters.
-
-    Outputs are saved in place.
-    """
-
-    # initialize output arrays
-    n = len(k)
-    hs = np.full(n, np.nan, dtype=np.float64)
-    hs_params = np.full((n, 5), np.nan, dtype=np.float64)
-
-    # Black-Scholes control volatility
-    v0b = v0_bs(t, v0, params, alpha)
-    c = scale(t, v0, v0b, params, 1.0)
-
-    # calculate coefficients and gradient
-    coef, grad_coef = chebyshev_coef_multi(x, alpha, t, v0, v0b, params, c, v, nthreads)
-
-    for i in prange(n):
-        if not np.isnan(k[i]):
-
-            i0 = calc_i0(log_fwdk[i], c)
-            int_heston, grad_int_heston = heston_integral_multi(
-                log_fwdk[i], c, coef, grad_coef, i0
-            )
-
-            hs[i], hs_params[i, :] = _heston_grad(
-                k[i],
-                fwd,
-                log_fwdk[i],
-                disc,
-                t,
-                v0b,
-                int_heston,
-                grad_int_heston,
-                alpha,
-                flag_call,
-            )
-
-    return hs, hs_params
+def _integrand_core(x, alpha, t, v0, v0b, params, v, c, value, gradient):
+    """Parallellized core for computing integrand and gradient for each Chebyshev node."""
+    for i in prange(x.size):
+        integral, grad_integral = _integrand_scaled_grad(
+            x[i] / c, alpha, t, v0, v0b, params, c
+        )
+        weight = v[i] / (2.0 * c)
+        value[i] = integral * weight
+        gradient[i, :] = grad_integral * weight
 
 
 @guvectorize(
-    "(f8[::1], f8, f8[::1], f8, f8, f8, f8[::1], f8[::1], f8[::1], f8, b1, i8, f8[::1], f8[:, ::1])",
-    "(n),(),(n),(),(),(),(m),(o),(o),(),(),(),(n),(n,q)",
+    "(f8[::1], f8[::1], f8, f8[::1], f8, f8[:], f8[:], c16[::1], c16[:,::1])",
+    "(n),(n),(),(p),()->(),(),(n),(n,p)",
     cache=True,
+    target="cpu",
     nopython=True,
 )
-def heston_multi_ufunc(
+def _chebyshev_integrand_grad(
+    x, v, t, params_v0, alpha, controls, scales, value, gradient
+):
+    """
+    Return control, scale, weighted samples and gradients for each maturity.
+    """
+    v0 = params_v0[0]
+    params = params_v0[1:]
+
+    v0b = v0_bs(t, v0, params, alpha)
+    c = scale(t, v0, v0b, params, 1.0)
+
+    controls[:] = v0b
+    scales[:] = c
+    _integrand_core(x, alpha, t, v0, v0b, params, v, c, value, gradient)
+
+
+@guvectorize(
+    "(f8, f8, f8, f8, f8, f8, f8, f8, b1, c16[::1], c16[:, ::1], f8[:], f8[::1])",
+    "(),(),(),(),(),(),(),(),(),(n),(n,p)->(),(p)",
+    cache=True,
+    target="parallel",
+    nopython=True,
+)
+def _chebyshev_price_grad(
+    k,
+    fwd,
+    log_fwdk,
+    disc,
+    t,
+    control,
+    c,
+    alpha,
+    flag_call,
+    coef,
+    grad_coef,
+    price,
+    gradient,
+):
+    """Evaluate one strike from prepared coefficients; NaN strikes remain NaN."""
+    if not np.isnan(k):
+        integral, grad_integral = heston_integral_chebyshev_grad(
+            log_fwdk, c, coef, grad_coef
+        )
+        price[:], gradient[:] = _heston_grad(
+            k,
+            fwd,
+            log_fwdk,
+            disc,
+            t,
+            control,
+            integral,
+            grad_integral,
+            alpha,
+            flag_call,
+        )
+    else:
+        price[:] = np.nan
+        gradient[:] = np.nan
+
+
+def heston_multi(
     k,
     fwd,
     log_fwdk,
@@ -156,16 +119,74 @@ def heston_multi_ufunc(
     v,
     alpha,
     flag_call,
-    nthreads,
-    hs,
-    hs_params,
 ):
-    """
-    The function implements a caching mechanism to reduce the number of calls to characteristic function.
-    ind_t is used to map t to the parameters.
+    """Price a maturity/strike grid for one shared Heston model.
 
-    Outputs are saved in place.
+    Parameters
+    ----------
+    k : ndarray, shape (nt, nk)
+        Strike grid, with one row per maturity. NaN entries represent
+        missing strikes.
+    fwd : ndarray, shape (nt,)
+        Forward price for each maturity.
+    log_fwdk : ndarray, shape (nt, nk)
+        Log-forward moneyness, log(fwd[:, None] / k), for each option.
+        This uses the opposite sign to log(K/F).
+    disc : ndarray, shape (nt,)
+        Discount factor for each maturity.
+    t : ndarray, shape (nt,)
+        Times to maturity, in the same time units as the model parameters.
+    v0 : float
+        Shared initial variance, not volatility.
+    params : ndarray, shape (4,)
+        Shared Heston parameters [kappa, theta, sigma, rho]: mean-reversion
+        speed, long-run variance, volatility of volatility and correlation.
+    x : ndarray, shape (n,)
+        Unscaled transformed Chebyshev nodes, returned by map_y(n)[1].
+        Must be nonempty.
+    v : ndarray, shape (n,)
+        Mapping weights corresponding to x, returned by map_y(n)[0].
+    alpha : float
+        Shared Fourier damping parameter, usually 0.0 for pricing.
+    flag_call : bool
+        True for calls, False for puts, shared across the grid.
+
+    Returns
+    -------
+    prices : ndarray, shape (nt, nk)
+        Discounted option prices. Missing strikes remain NaN.
+    jacobian : ndarray, shape (nt, nk, 5)
+        Price derivatives ordered [v0, kappa, theta, sigma, rho].
+        Missing strikes have NaN derivatives.
+
+    Notes
+    -----
+    Use float64 input arrays. Here nt is the number of maturities, nk the
+    number of strikes per row and n the number of Chebyshev points.
+    For one maturity, use length-one maturity arrays and a single strike row.
+    Samples and coefficients are reused across strikes at each maturity.
+    Analytic derivatives hold the integration scale and Black-Scholes
+    control variance fixed; accuracy requires sufficiently converged integration.
     """
-    hs[:], hs_params[:] = heston_multi(
-        k, fwd, log_fwdk, disc, t, v0, params, x, v, alpha, flag_call, nthreads
+
+    controls, scales, samples, sample_grad = _chebyshev_integrand_grad(
+        x, v, t, np.array([v0, *params]), alpha
+    )
+
+    # Keep SciPy's FFT single-threaded alongside Numba's OpenMP thread pool.
+    coef = dct(samples, axis=-1, workers=1)
+    grad_coef = dct(sample_grad, axis=1, workers=1)
+
+    return _chebyshev_price_grad(
+        k,
+        fwd[:, None],
+        log_fwdk,
+        disc[:, None],
+        t[:, None],
+        controls[:, None],
+        scales[:, None],
+        alpha,
+        flag_call,
+        coef[:, None, :],
+        grad_coef[:, None, :, :],
     )

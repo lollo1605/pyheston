@@ -1,9 +1,3 @@
-matplotlib
 numba
 numpy
 scipy
-tqdm
-cupy
-rocket_fft
-mkl_fft
-parameterized

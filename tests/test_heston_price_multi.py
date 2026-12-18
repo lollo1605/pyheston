@@ -3,11 +3,10 @@
 from dataclasses import dataclass
 
 import pytest
-from numba import get_num_threads
 
 from pyheston import HestonChebyshev
 from pyheston.heston.chebyshev.common import map_y
-from pyheston.heston.chebyshev.pricing import heston_multi_ufunc
+from pyheston.heston.chebyshev.pricing import heston_multi
 from tests.common import *
 from tests.common_heston import p
 
@@ -116,9 +115,7 @@ def test_price_multi(q):
     grad_price_multi_expected = approx_fprime(x0, price)
 
     # Direct calculation
-    price_multi = np.empty((q.n, q.m), dtype=np.float64)
-    grad_price_multi = np.empty((q.n, q.m, 5), dtype=np.float64)
-    heston_multi_ufunc(
+    price_multi, grad_price_multi = heston_multi(
         q.k,
         q.fwd,
         q.log_fwdk,
@@ -130,9 +127,6 @@ def test_price_multi(q):
         q._v,
         q.alpha,
         True,
-        get_num_threads(),
-        price_multi,
-        grad_price_multi,
     )
 
     assert price_multi == pytest.approx(price_expected)

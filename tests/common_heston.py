@@ -65,6 +65,8 @@ def hsurf(request, p):
     if request.param == "cpu":
         return HestonChebyshev(p.kappa, p.theta, p.sigma, p.rho, p.v0, n=2**10)
     elif request.param == "gpu":
+        if HestonChebyshevGPU is HestonChebyshev:
+            pytest.skip("CuPy is not installed")
         return HestonChebyshevGPU(p.kappa, p.theta, p.sigma, p.rho, p.v0, n=2**16)
     else:
         raise ValueError("Unknown hsurf type")

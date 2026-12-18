@@ -4,22 +4,10 @@ import numpy as np
 
 from pyheston.heston.chebyshev.calibration import CalibrationHeston
 from pyheston.heston.chebyshev.common import heston_integral_chebyshev, map_y
+from pyheston.heston.chebyshev.dct import dct
 from pyheston.heston.chebyshev.distribution import _h_cdf, _h_pdf
 from pyheston.heston.chebyshev.pricing import _h_price
 from pyheston.heston.objects import HestonBase
-
-try:
-    from pyheston.heston.chebyshev.dct import dct
-except ModuleNotFoundError:
-    # define using scipy
-
-    from scipy.fft import dct as dct_sp
-
-    def dct(x):
-        """Equivalent to implementation in pyheston.heston.chebyshev.dct but slower"""
-        c = dct_sp(x, type=2, norm="forward")
-        c[1:] *= 2.0
-        return c
 
 
 class HestonChebyshev(HestonBase):

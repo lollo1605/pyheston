@@ -1,5 +1,17 @@
 # PyHeston
 
+<!--toc:start-->
+
+- [PyHeston](#pyheston)
+  - [Main result](#main-result)
+  - [Implemented methods](#implemented-methods)
+  - [Installation](#installation)
+    - [Conda environments](#conda-environments)
+  - [Running](#running)
+  - [Collaboration](#collaboration)
+
+<!--toc:end-->
+
 Python tools for European option pricing under the **Heston stochastic volatility
 model**, featuring the **Chebyshev method**, alongside COS, quadrature, and Filon
 methods.
@@ -19,30 +31,56 @@ stable as volatility of variance tends to zero.
 ## Implemented methods
 
 - `pyheston/heston/`: Heston pricing via Chebyshev (`HestonChebyshev`), COS
-  (`HestonCosine` and variants), quadrature (`HestonQuadrature`), and uniform or
-  adaptive Filon methods. Chebyshev also supports PDF/CDF evaluation and
-  calibration with analytic parameter gradients.
+  (`HestonCosine`), quadrature (`HestonQuadrature`), and Filon (`HestonFilon`).
+  Chebyshev also supports PDF/CDF evaluation and calibration with analytic
+  parameter gradients.
 - `pyheston/blackscholes/`: Black-Scholes pricing, implied volatility, and
   distribution utilities.
 - `pyheston_gpu/`: CuPy/CUDA implementations of Chebyshev and quadrature pricing.
 - `tests/` and `tools/`: tests, benchmarks, calibration examples, and plotting
   scripts.
 
-## Installation and example
+## Installation
 
-Python 3.12 or newer is required. The supplied Conda environment uses Python 3.13
-and includes CPU and GPU dependencies:
+Python 3.12 or newer is required. For a minimal CPU installation:
 
 ```bash
 git clone https://github.com/lollo1605/pyheston.git
 cd pyheston
+pip install -e .
+```
+
+Optional dependencies can be installed from the checkout:
+
+- Development and tests: `pip install -e ".[dev]"`.
+- MKL acceleration: `pip install -e ".[mkl]"` (SciPy supplies the DCT by default).
+- GPU support: `pip install -e ".[gpu]"` (CuPy for CUDA 12). This option requires
+  a working CUDA installation and a compatible GPU. The option is only useful for
+  very large option batches or for large values of `N` (number of
+  characteristic-function evaluation).
+  For smaller problems, the CPU implementation is faster.
+- Research tools: `pip install -e ".[tools]"`.
+
+Combine options by separating them with commas, for example:
+
+```bash
+pip install -e ".[gpu,mkl]"
+```
+
+### Conda environments
+
+Alternatively, create a Conda environment from `environment.yml` or
+`environment118.yml` (for older CUDA/GCC setups).
+This includes all optional dependencies and development tools:
+
+```bash
 conda env create -f environment.yml
 conda activate pyheston
 ```
 
-The environment installs the package in editable mode. GPU execution requires a
-compatible NVIDIA GPU and CUDA setup; the first GPU import compiles the kernels
-with `nvcc`. The following example uses the CPU:
+## Running
+
+The following example calculates a Heston call price:
 
 ```python
 from pyheston import HestonChebyshev
@@ -54,15 +92,17 @@ call = surface.price(t=1.0, k=100.0, x0=100.0, r=0.03, flag_call=True)
 print(call)
 ```
 
-Here `x0` is spot, `k` is strike, `t` is maturity in years, and `v0` and `theta`
-are variances. Increase `n` to check numerical convergence. Create a fresh surface
-after changing parameters or resolution, since instances cache intermediate
-results.
+Increase `n` to check numerical convergence.
+Create a fresh surface after changing parameters or resolution, since instances
+cache intermediate results.
 
-Run tests with `python -m pytest tests`. The full suite requires working CUDA.
+When running on GPU, the first import compiles the kernels.
+Without CuPy, importing `pyheston_gpu` warns and aliases its classes to the CPU
+versions (GPU-only arguments such as `dtype` are not supported).
+
+Run tests with `python -m pytest tests`.
 
 ## Collaboration
 
 Suggestions, contributions, and research collaborations are welcome through
 [issues](https://github.com/lollo1605/pyheston/issues) and pull requests.
-

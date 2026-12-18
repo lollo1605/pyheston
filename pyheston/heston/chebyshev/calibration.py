@@ -5,13 +5,12 @@ Calibration of Heston model.
 from functools import cached_property
 
 import numpy as np
-from numba import get_num_threads
 from scipy.optimize import Bounds, least_squares
 from scipy.optimize._optimize import MemoizeJac
 
 from pyheston.blackscholes import bs_price_ufunc, bs_vol
 from pyheston.heston.chebyshev.common import map_y
-from pyheston.heston.chebyshev.pricing import heston_multi_ufunc
+from pyheston.heston.chebyshev.pricing import heston_multi
 
 
 class CalibrationHeston:
@@ -81,11 +80,6 @@ class CalibrationHeston:
 
         self._k = value
 
-        # initialize vector for heston calibration
-        n, m = value.shape
-        self.hs = np.empty((n, m), dtype=np.float64)
-        self.hs_params = np.empty((n, m, 5), dtype=np.float64)
-
     @cached_property
     def log_fwdk(self):
         return np.log(self.fwd[:, None] / self.k)
@@ -130,10 +124,8 @@ class CalibrationHeston:
         return fit.x, np.sum(fit.fun**2)
 
     def _price(self, x):
-        """Calculate Heston Price given parameters. The function does not return anything but modifies object data"""
-
-        # Heston pricing
-        heston_multi_ufunc(
+        """Return prices and parameter Jacobians for the market grid."""
+        return heston_multi(
             self.k,
             self.fwd,
             self.log_fwdk,
@@ -145,9 +137,6 @@ class CalibrationHeston:
             self._v,
             self.alpha,
             True,
-            get_num_threads(),
-            self.hs,
-            self.hs_params,
         )
 
     def _obj(self, x):
@@ -157,19 +146,18 @@ class CalibrationHeston:
         If flag_linear_approx is True, least squares are calculated from the price difference, normalized by the vega
         """
 
-        # calculate Heston prices
-        self._price(x)
+        prices, price_jacobian = self._price(x)
 
         if self.flag_linear_approx:
             price_mkt, vega, _ = self.bs_price
 
             # residuals
-            f_resid = ((self.hs - price_mkt) / vega).flatten()
+            f_resid = ((prices - price_mkt) / vega).flatten()
 
         else:
             # calculate volatilities
             vol_hs = bs_vol(
-                self.k, self.fwd_, self.log_fwdk, self.disc_, self.t_, self.hs
+                self.k, self.fwd_, self.log_fwdk, self.disc_, self.t_, prices
             )
 
             # calculate Heston vega.
@@ -181,7 +169,7 @@ class CalibrationHeston:
             f_resid = (vol_hs - self.vol_mkt).flatten()
 
         # gradient
-        grad_f_resid = self.hs_params / vega[:, :, None]
+        grad_f_resid = price_jacobian / vega[:, :, None]
         grad_f_resid = grad_f_resid.reshape(-1, grad_f_resid.shape[-1])
 
         return f_resid, grad_f_resid

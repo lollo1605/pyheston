@@ -555,6 +555,16 @@ def small_primes_range(n_min, n_max):
 
 
 if __name__ == "__main__":
+    # plot for test ID 2
+    benchmark = BenchmarkHeston(test_number=2, eps=1e-2)
+
+    # run benchmarking only for products of small primes
+    df_benchmark_range = benchmark.run_benchmark_range(
+        ns=small_primes_range(16, 4096), n_grid=100, number=200, repeat=100
+    )
+    plot_results(df_benchmark_range)
+
+    # run benchmarking for all test sets
     df_benchmark = pd.DataFrame()
     for tn in range(6):
         benchmark = BenchmarkHeston(test_number=tn, eps=1e-2)
@@ -567,12 +577,3 @@ if __name__ == "__main__":
     ).sort_values(by=["nIndex", "ID"])
 
     df_benchmark.to_csv("output/benchmark.csv")
-
-    # plot for test ID 2
-    benchmark = BenchmarkHeston(test_number=2, eps=1e-2)
-
-    # run benchmarking only for products of small primes
-    df_benchmark_range = benchmark.run_benchmark_range(
-        ns=small_primes_range(16, 4096), n_grid=100, number=200, repeat=100
-    )
-    plot_results(df_benchmark_range)

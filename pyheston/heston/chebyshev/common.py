@@ -62,15 +62,13 @@ def calc_i0(log_fwdk: float, c: float):
     Parameters
     ----------
     log_fwdk: float
-        Log(k/fwd)
+        Log(fwd/k).
     c: float
         Scale used for integration
 
     Returns
     -------
-    l: float
-        scaled log_fwdk
-    i0: float
+    i0: complex
         First integral.
 
     """
@@ -104,8 +102,6 @@ def heston_integral_chebyshev(log_fwdk, c, coef, out):
         scale
     coef: np.ndarray
         Array of DCT coefficients
-    i0: float
-        First integral.
     out: np.ndarray
         Output array
     """
@@ -115,7 +111,7 @@ def heston_integral_chebyshev(log_fwdk, c, coef, out):
     heston_int = coef[-1]
 
     # Use a modified Horner's rule
-    for i in np.arange(len(coef) - 1, 0, -1):
+    for i in range(len(coef) - 1, 0, -1):
         tmp = (1 - 2 * i) / (i**2 + l2)
         heston_int = heston_int * complex(tmp * i + 1, tmp * l) + coef[i - 1]
 
@@ -125,3 +121,29 @@ def heston_integral_chebyshev(log_fwdk, c, coef, out):
 
     # calculate final integral
     out[:] = heston_int.real
+
+
+@njit("Tuple((f8, f8[::1]))(f8, f8, c16[::1], c16[:, ::1])", cache=True)
+def heston_integral_chebyshev_grad(log_fwdk, c, coef, grad_coef):
+    """Evaluate the Chebyshev integral and its coefficient-derived gradients.
+
+    coef has shape (n,) and grad_coef has shape (n, nparams).
+    Scale c is held fixed; neither coefficient array is modified.
+    """
+    l = log_fwdk / c
+    l2 = l**2
+
+    heston_int = coef[-1]
+    grad_heston_int = grad_coef[-1]
+
+    for i in range(len(coef) - 1, 0, -1):
+        tmp = (1 - 2 * i) / (i**2 + l2)
+        zi = complex(tmp * i + 1, tmp * l)
+        heston_int = heston_int * zi + coef[i - 1]
+        grad_heston_int = grad_heston_int * zi + grad_coef[i - 1]
+
+    i0 = calc_i0(log_fwdk, c)
+    heston_int *= i0
+    grad_heston_int = grad_heston_int * i0
+
+    return heston_int.real, np.ascontiguousarray(grad_heston_int.real)

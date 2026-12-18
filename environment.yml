@@ -6,20 +6,19 @@ channels:
   - conda-forge
 dependencies:
   - python=3.13
+  - pip
   - numpy
   - scipy
   - numba
   - mkl_fft
-  - pip
   - cupy
   - cuda
   - matplotlib
   - tqdm
-  - parameterized
   - pytest
+  - black
   - pandas
   - pip:
-      - rocket-fft
       - --editable .
 variables:
   NUMBA_THREADING_LAYER: omp

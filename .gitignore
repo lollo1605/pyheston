@@ -1,2 +1,7 @@
 # Ignore build artifacts and metadata
 *.egg-info/
+__pycache__/
+.pytest_cache/
+build/
+dist/
+.idea/

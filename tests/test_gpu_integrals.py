@@ -1,8 +1,9 @@
 """Check GPU integral reductions with unpadded input arrays."""
 
-import cupy as cp
 import numpy as np
 import pytest
+
+cp = pytest.importorskip("cupy")
 
 from pyheston_gpu.kernels import calc_in, integral_chebyshev, integral_quadrature
 

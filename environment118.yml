@@ -10,21 +10,21 @@ dependencies:
   - pip
   - cupy
   - nvidia/label/cuda-11.8.0::cuda
-  - gxx=11  # for cuda 11.8 compatibility
-  - gcc=11  # for cuda 11.8 compatibility
+  - gxx=11 # for cuda 11.8 compatibility
+  - gcc=11 # for cuda 11.8 compatibility
   - numpy
   - scipy
   - matplotlib
   - numba
   - tqdm
   - mkl_fft
-  - parameterized
   - pytest
+  - black
   - pandas
   - pip:
-      - rocket-fft
       - --editable .
 variables:
-    QT_QPA_PLATFORM: xcb  # for matplotlib if needed
-    NUMBA_THREADING_LAYER: omp
-    NUMBA_NUM_THREADS: "8"
+  QT_QPA_PLATFORM: xcb # for matplotlib if needed
+  NUMBA_THREADING_LAYER: omp
+  NUMBA_NUM_THREADS: "8"
+
