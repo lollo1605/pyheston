@@ -122,7 +122,7 @@ class HestonChebyshev(HestonBase):
         flag_linear_approx=True,
     ):
         """
-        Calibration of the Heston model for a currency pair ccy1 / ccy2.
+        Calibration of the Heston model.
 
         Parameters
         ----------
@@ -171,7 +171,7 @@ class HestonChebyshev(HestonBase):
         x, ls = calib.fit()
         v0, kappa, theta, sigma, rho = x
 
-        # build surface. Always for the direct pair
+        # build surface.
         hsurf = HestonChebyshev(
             kappa,
             theta,
