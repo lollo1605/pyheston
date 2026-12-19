@@ -95,7 +95,7 @@ def loggamma_recurrence(z):
     """
     Backward recurrence relation.
 
-    See Proposition 2.2 in [1] and the Julia implementation [2].
+    See Proposition 2.2 in [1].
     """
 
     signflips = 0
