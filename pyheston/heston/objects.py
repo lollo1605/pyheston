@@ -29,23 +29,6 @@ class HestonBase(ABC):
     variance. Subclasses provide the numerical integration method. Public
     methods accept scalar or array-valued strikes/log-prices where indicated.
 
-    Parameters
-    ----------
-    kappa : float
-        Mean-reversion speed of variance.
-    theta : float
-        Long-run variance.
-    sigma : float
-        Volatility of variance.
-    rho : float
-        Correlation between asset and variance Brownian motions.
-    v0 : float
-        Initial variance.
-    alpha : float, default=0.0
-        Pricing-integral damping parameter.
-    mu : float, default=1.0
-        Multiplier used to scale and smooth the integration variable.
-
     Attributes
     ----------
     ppf : callable
@@ -405,6 +388,14 @@ class HestonBase(ABC):
             Black-Scholes undiscounted forward delta.
         delta_k : float or ndarray
             Derivative of ``delta`` with respect to strike.
+
+        Examples
+        --------
+        >>> from pyheston import HestonChebyshev
+        >>> surface = HestonChebyshev(2.0, 0.04, 0.3, -0.7, 0.04)
+        >>> price, implied_vol, delta, delta_k = surface.greeks(
+        ...     t=1.0, k=100.0, x0=100.0, r=0.03
+        ... )
         """
 
         # forward price and discount factor

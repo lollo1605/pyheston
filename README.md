@@ -1,17 +1,5 @@
 # PyHeston
 
-<!--toc:start-->
-
-- [PyHeston](#pyheston)
-  - [Main result](#main-result)
-  - [Implemented methods](#implemented-methods)
-  - [Installation](#installation)
-    - [Conda environments](#conda-environments)
-  - [Running](#running)
-  - [Collaboration](#collaboration)
-
-<!--toc:end-->
-
 Python tools for European option pricing under the **Heston stochastic volatility
 model**, featuring the **Chebyshev method**, alongside COS, quadrature, and Filon
 methods.
@@ -53,6 +41,7 @@ pip install -e .
 Optional dependencies can be installed from the checkout:
 
 - Development and tests: `pip install -e ".[dev]"`.
+- Documentation: `pip install -e ".[docs]"`.
 - MKL acceleration: `pip install -e ".[mkl]"` (SciPy supplies the DCT by default).
 - GPU support: `pip install -e ".[gpu]"` (CuPy for CUDA 12). This option requires
   a working CUDA installation and a compatible GPU. The option is only useful for
@@ -78,7 +67,7 @@ conda env create -f environment.yml
 conda activate pyheston
 ```
 
-## Running
+## Quick start
 
 The following example calculates a Heston call price:
 

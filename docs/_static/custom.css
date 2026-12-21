@@ -1,0 +1,7 @@
+.sd-card-img-top {
+  display: block;
+  width: 4rem;
+  height: 4rem;
+  margin: 1rem auto 0;
+  object-fit: contain;
+}

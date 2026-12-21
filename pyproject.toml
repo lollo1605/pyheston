@@ -17,6 +17,15 @@ classifiers = [
 
 [project.optional-dependencies]
 dev = ["black", "pytest"]
+docs = [
+    "sphinx>=7.2",
+    "numpydoc>=1.6",
+    "sphinx-autoapi>=3.0",
+    "myst-parser>=3.0",
+    "pydata-sphinx-theme",
+    "sphinx-copybutton",
+    "sphinx-design",
+]
 mkl = ["mkl_fft"]
 gpu = ["cupy-cuda12x"]
 tools = ["matplotlib", "pandas", "tqdm"]
