@@ -1,21 +1,10 @@
 """
-Numba implementation of loggamma function
-
-An implementation of the principal branch of the logarithm of
-Gamma. Also contains implementations of Gamma and 1/Gamma which are
-easily computed from log-Gamma.
-
-Author: Josh Wilson
-
-Distributed under the same license as Scipy.
+Numba implementation of loggamma function.
 
 References
 ----------
 [1] Hare, "Computing the Principal Branch of log-Gamma",
     Journal of Algorithms, 1997.
-
-[2] Julia,
-    https://github.com/JuliaLang/julia/blob/master/base/special/gamma.jl
 """
 
 import cmath
@@ -106,7 +95,7 @@ def loggamma_recurrence(z):
     """
     Backward recurrence relation.
 
-    See Proposition 2.2 in [1] and the Julia implementation [2].
+    See Proposition 2.2 in [1].
     """
 
     signflips = 0
