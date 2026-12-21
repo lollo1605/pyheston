@@ -24,6 +24,11 @@ def quadrature_gpu(n, method, dtype):
 
 
 class HestonQuadratureGPU(HestonQuadrature):
+    """GPU-accelerated quadrature Heston surface.
+
+    Computation uses CuPy/CUDA; returned pricing and distribution values are
+    copied back to NumPy arrays on the host.
+    """
 
     def __init__(
         self,
@@ -39,30 +44,30 @@ class HestonQuadratureGPU(HestonQuadrature):
         dtype=np.float64,
     ):
         """
-        Initialize Heston Surface object.
+        Initialize a GPU-accelerated quadrature Heston surface.
 
         Parameters
         ----------
-        kappa: float
-            Kappa parameter.
-        theta: float
-            Theta parameter.
-        sigma: float
-            Sigma parameter.
-        rho: float
-            Rho parameter.
-        v0: float
-            Initial value of the variance.
-        n: int, default = 150
-            Number of Quadrature points.
-        alpha: float, default 0.0
+        kappa : float
+            Mean-reversion speed of variance.
+        theta : float
+            Long-run variance.
+        sigma : float
+            Volatility of variance.
+        rho : float
+            Correlation between asset and variance Brownian motions.
+        v0 : float
+            Initial variance.
+        n : int, default=150
+            Number of quadrature points.
+        alpha : float, default=0.0
             Damping parameter.
-        mu: float, default 1.0
-            Multiplier for scale parameter. Use to smoothen the integrand behavior.
-        method: str, default = "chebyshev"
-            Quadrature method.
-        dtype: np.float32 or np.float64, default = np.float64
-            dtype of the calculations.
+        mu : float, default=0.5
+            Multiplier used to calculate scale.
+        method : {"legendre", "laguerre", "chebyshev"}, default="chebyshev"
+            Quadrature rule used to approximate the integral.
+        dtype : {numpy.float32, numpy.float64}, default=numpy.float64
+            Floating-point precision used for GPU calculations.
         """
         self.dtype = dtype
         self.dtype_complex = np.complex64 if dtype == np.float32 else np.complex128

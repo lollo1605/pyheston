@@ -13,7 +13,7 @@ from pyheston.heston.quadrature.pricing import (
 
 
 class HestonQuadrature(HestonBase):
-    """Direct Quadrature method"""
+    """Heston surface evaluated with direct numerical quadrature."""
 
     def __init__(
         self,
@@ -28,28 +28,28 @@ class HestonQuadrature(HestonBase):
         method: str = "legendre",
     ):
         """
-        Initialize Heston Surface object.
+        Initialize a quadrature-based Heston surface.
 
         Parameters
         ----------
-        kappa: float
-            Kappa parameter.
-        theta: float
-            Theta parameter.
-        sigma: float
-            Sigma parameter.
-        rho: float
-            Rho parameter.
-        v0: float
-            Initial value of the variance.
-        n: int, default = 150
-            Number of Quadrature points.
-        alpha: float, default 0.0
+        kappa : float
+            Mean-reversion speed of variance.
+        theta : float
+            Long-run variance.
+        sigma : float
+            Volatility of variance.
+        rho : float
+            Correlation between asset and variance Brownian motions.
+        v0 : float
+            Initial variance.
+        n : int, default=150
+            Number of quadrature points.
+        alpha : float, default=0.0
             Damping parameter.
-        mu: float, default = 1.0
-            Multiplier for scale parameter. Use to smoothen the integrand behavior.
-        method: str, default = "legendre"
-            Quadrature method.
+        mu : float, default=1.0
+            Multiplier used to calculate scale.
+        method : {"legendre", "laguerre", "chebyshev"}, default="legendre"
+            Quadrature rule used to approximate the integral.
         """
         super().__init__(kappa, theta, sigma, rho, v0, alpha, mu)
         self.method = method

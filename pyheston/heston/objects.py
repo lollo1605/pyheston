@@ -23,7 +23,37 @@ from pyheston.heston.pricing import _heston_price
 
 
 class HestonBase(ABC):
-    """Base Heston surface"""
+    """Base class for Heston-model pricing and distribution surfaces.
+
+    The model is parameterized by variance-process parameters and initial
+    variance. Subclasses provide the numerical integration method. Public
+    methods accept scalar or array-valued strikes/log-prices where indicated.
+
+    Parameters
+    ----------
+    kappa : float
+        Mean-reversion speed of variance.
+    theta : float
+        Long-run variance.
+    sigma : float
+        Volatility of variance.
+    rho : float
+        Correlation between asset and variance Brownian motions.
+    v0 : float
+        Initial variance.
+    alpha : float, default=0.0
+        Pricing-integral damping parameter.
+    mu : float, default=1.0
+        Multiplier used to scale and smooth the integration variable.
+
+    Attributes
+    ----------
+    ppf : callable
+        Vectorized inverse CDF. Accepts maturity, probability, spot, and rate.
+    price_from_delta : callable
+        Vectorized strike and price solver for a target forward delta. Accepts
+        maturity, delta, spot, rate, and call/put flag.
+    """
 
     def __init__(
         self,
@@ -36,24 +66,24 @@ class HestonBase(ABC):
         mu: float = 1.0,
     ):
         """
-        Initialize Heston Surface object.
+        Initialize a Heston surface.
 
         Parameters
         ----------
-        kappa: float
-            Kappa parameter.
-        theta: float
-            Theta parameter.
-        sigma: float
-            Sigma parameter.
-        rho: float
-            Rho parameter.
-        v0: float
-            Initial value of the variance.
-        alpha: float, default 0.0
-            Damping parameter. Only used for pricing.
-        mu: float, default 1.0
-            Multiplier for scale parameter. Use to smoothen the integrand behavior.
+        kappa : float
+            Mean-reversion speed of variance.
+        theta : float
+            Long-run variance.
+        sigma : float
+            Volatility of variance.
+        rho : float
+            Correlation between asset and variance Brownian motions.
+        v0 : float
+            Initial variance.
+        alpha : float, default=0.0
+            Damping parameter used for option pricing.
+        mu : float, default=1.0
+            Multiplier used to scale and smooth the integration variable.
         """
 
         self.kappa = kappa
@@ -129,7 +159,20 @@ class HestonBase(ABC):
         pass
 
     def log_fwdk(self, fwd, k):
-        """Calculate log(fwd/k)"""
+        """Calculate log-moneyness from forward price and strike.
+
+        Parameters
+        ----------
+        fwd : float or ndarray
+            Forward price or prices.
+        k : float or ndarray
+            Strike or strikes.
+
+        Returns
+        -------
+        log_fwdk : float or ndarray
+            ``log(fwd / k)``.
+        """
         return np.log(fwd / k)
 
     def pdf(
@@ -140,23 +183,23 @@ class HestonBase(ABC):
         r: float = 0.0,
     ) -> float | np.ndarray:
         """
-        Calculate Heston pdf. Use log_s (log spot at expiry) as variable.
+        Evaluate the density of the log spot at expiry.
 
         Parameters
         ----------
-        t: float
-            Time to expiry (in years).
-        log_s: float | np.ndarray
-            Log of Value of underlying at expiry.
-        x0: float
-            Current value of underlying.
-        r: float
-            Assumed interest rate. Default = 0.0.
+        t : float
+            Time to expiry, in years.
+        log_s : float or ndarray
+            Log spot price at expiry; density is with respect to this variable.
+        x0 : float
+            Current spot price.
+        r : float, default=0.0
+            Continuously compounded risk-free rate.
 
         Returns
         -------
-        pdf: float | np.ndarray
-            Heston pdf.
+        pdf : float or ndarray
+            Probability density at ``log_s``.
         """
 
         fwd = x0 / np.exp(-r * t)
@@ -179,23 +222,24 @@ class HestonBase(ABC):
         r: float = 0.0,
     ) -> float | np.ndarray:
         """
-        Calculate Heston cdf. Use log_s (log spot at expiry) as variable.
+        Evaluate the cumulative distribution of the log spot at expiry.
 
         Parameters
         ----------
-        t: float
-            Time to expiry (in years).
-        log_s: float | np.ndarray
-            Log of Value of underlying at expiry.
-        x0: float
-            Current value of underlying.
-        r: float
-            Assumed interest rate. Default = 0.0.
+        t : float
+            Time to expiry, in years.
+        log_s : float or ndarray
+            Log spot price at expiry.
+        x0 : float
+            Current spot price.
+        r : float, default=0.0
+            Continuously compounded risk-free rate.
 
         Returns
         -------
-        cdf: float | np.ndarray
-            Heston cdf.
+        cdf : float or ndarray
+            Probability that the log spot at expiry is less than or equal to
+            ``log_s``.
         """
 
         fwd = x0 / np.exp(-r * t)
@@ -218,22 +262,23 @@ class HestonBase(ABC):
         r: float = 0.0,
     ) -> float:
         """
-        Calculate Heston percent point function (inverse of cdf). Use log_s (log spot at expiry) as variable.
+        Calculate a log-spot quantile by inverting the CDF.
 
         Parameters
         ----------
-        t: float
-            Time to expiry (in years).
-        p: float
-            Probability level.
-        x0: float
-            Current value of underlying.
-        r: float
-            Assumed interest rate. Default = 0.0.
+        t : float
+            Time to expiry, in years.
+        p : float
+            Probability level, strictly between 0 and 1.
+        x0 : float
+            Current spot price.
+        r : float, default=0.0
+            Continuously compounded risk-free rate.
+
         Returns
         -------
-        log_s: float
-            Value of underlying at expiry corresponding to probability level p.
+        log_s : float
+            Log spot price at expiry corresponding to probability level ``p``.
         """
 
         # use root finding to get ppf
@@ -256,29 +301,29 @@ class HestonBase(ABC):
         log_fwdk: float | np.ndarray | None = None,
     ) -> float | np.ndarray:
         """
-        Calculate price of a Vanilla option.
+        Calculate the price of a European vanilla option.
 
-        Heston Model is rewritten in terms of T-Forwards so that mu = 0.
+        The model is expressed in terms of maturity forwards.
 
         Parameters
         ----------
-        t: float
-            Time to expiry (in years).
-        k: float | np.ndarray
-            Option strike.
-        x0: float
-            Current value of underlying.
-        r: float
-            Assumed interest rate. Default = 0.0.
-        flag_call: bool, default = True
-            True for call option False for put.
-        log_fwdk: float | np.ndarray | None, default = None
-            Precomputed log(fwd/k). If None it will be computed internally.
+        t : float
+            Time to expiry, in years.
+        k : float or ndarray
+            Option strike or strikes.
+        x0 : float
+            Current spot price.
+        r : float, default=0.0
+            Continuously compounded risk-free rate.
+        flag_call : bool, default=True
+            If True, price a call; otherwise, price a put.
+        log_fwdk : float or ndarray or None, default=None
+            Precomputed ``log(fwd / k)``. If None, it is computed internally.
 
         Returns
         -------
-        hs: float | np.ndarray
-            Option price.
+        price : float or ndarray
+            Discounted option price or prices.
         """
 
         # forward price and discount factor
@@ -313,33 +358,33 @@ class HestonBase(ABC):
         float | np.ndarray, float | np.ndarray, float | np.ndarray, float | np.ndarray
     ]:
         """
-        Calculate Option volatility
+        Calculate price and Black-Scholes-equivalent Greeks.
 
         Parameters
         ----------
-        t: float
-            Time to expiry (in years).
-        k: float | np.ndarray
-            Option strike.
-        x0: float
-            Current value of underlying.
-        r: float
-            Assumed interest rate. Default = 0.0.
-        flag_call: bool, default = True
-            True for call option False for put.
-        log_fwdk: float | np.ndarray | None, default = None
-            Precomputed log(fwd/k). If None it will be computed internally.
+        t : float
+            Time to expiry, in years.
+        k : float or ndarray
+            Option strike or strikes.
+        x0 : float
+            Current spot price.
+        r : float, default=0.0
+            Continuously compounded risk-free rate.
+        flag_call : bool, default=True
+            If True, calculate call Greeks; otherwise, calculate put Greeks.
+        log_fwdk : float or ndarray or None, default=None
+            Precomputed ``log(fwd / k)``. If None, it is computed internally.
 
         Returns
         -------
-        hs: float | np.ndarray
-            Option price.
-        sigma: float | np.ndarray
-            Equivalent BS volatility.
-        delta: float | np.ndarray
-            Equivalent BS delta.
-        delta_k: float | np.ndarray
-            Derivative of delta wrt strike.
+        price : float or ndarray
+            Heston option price.
+        sigma : float or ndarray
+            Black-Scholes implied volatility corresponding to the price.
+        delta : float or ndarray
+            Black-Scholes forward delta.
+        delta_k : float or ndarray
+            Derivative of forward delta with respect to strike.
         """
 
         # forward price and discount factor
@@ -369,27 +414,28 @@ class HestonBase(ABC):
         flag_call: bool = True,
     ) -> tuple[float, float]:
         """
-        Calculate price of a Vanilla option for given delta. This is done via inverting the price function.
+        Find the strike and price corresponding to a target forward delta.
 
         Parameters
         ----------
-        t: float
-            Time to expiry (in years).
-        delta: float
-            Option delta.
-        x0: float
-            Current value of underlying.
-        r: float
-            Assumed interest rate. Default = 0.0.
-        flag_call: bool, default = True
-            True for call option False for put.
+        t : float
+            Time to expiry, in years.
+        delta : float
+            Target Black-Scholes forward delta. Must lie in ``(0, 1)`` for a
+            call or ``(-1, 0)`` for a put.
+        x0 : float
+            Current spot price.
+        r : float, default=0.0
+            Continuously compounded risk-free rate.
+        flag_call : bool, default=True
+            If True, solve for a call; otherwise, solve for a put.
 
         Returns
         -------
-        k: float
-            Strike corresponding to the delta
-        hs: float
-            Option price.
+        k : float
+            Strike corresponding to ``delta``.
+        price : float
+            Option price at the returned strike.
         """
 
         # TODO fix put delta caclulation

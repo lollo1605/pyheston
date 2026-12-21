@@ -11,7 +11,10 @@ from pyheston.heston.objects import HestonBase
 
 
 class HestonChebyshev(HestonBase):
-    """Chebyshev method"""
+    """Heston surface using Chebyshev method.
+
+    The method supports price, PDF, CDF, and single-surface calibration.
+    """
 
     def __init__(
         self,
@@ -25,26 +28,26 @@ class HestonChebyshev(HestonBase):
         mu: float = 1.0,
     ):
         """
-        Initialize Heston Surface object.
+        Initialize a Chebyshev-based Heston surface.
 
         Parameters
         ----------
-        kappa: float
-            Kappa parameter.
-        theta: float
-            Theta parameter.
-        sigma: float
-            Sigma parameter.
-        rho: float
-            Rho parameter.
-        v0: float
-            Initial value of the variance.
-        n: int, default = 150
+        kappa : float
+            Mean-reversion speed of variance.
+        theta : float
+            Long-run variance.
+        sigma : float
+            Volatility of variance.
+        rho : float
+            Correlation between asset and variance Brownian motions.
+        v0 : float
+            Initial variance.
+        n : int, default=150
             Number of Chebyshev points.
-        alpha: float, default = 0.0
+        alpha : float, default=0.0
             Damping parameter.
-        mu: float, default 1.0
-            Multiplier for scale parameter. Use to smoothen the integrand behavior.
+        mu : float, default=1.0
+            Multiplier used to calculate scale.
         """
         super().__init__(kappa, theta, sigma, rho, v0, alpha, mu)
         self.n = n
@@ -122,34 +125,34 @@ class HestonChebyshev(HestonBase):
         flag_linear_approx=True,
     ):
         """
-        Calibration of the Heston model for a currency pair ccy1 / ccy2.
+        Calibrate a Heston model to a grid of market implied volatilities.
 
         Parameters
         ----------
-        t: (n,) ndarray
-            Times to expiry.
-        k: (n, m) ndarray
-            Strikes for the calibration.
-        x0: float
-            Current value of underlying.
-        vol_mkt: (n, m) ndarray
-            Market volatilities for the calibration.
-        r: float
-            Assumed interest rate. Default = 0.0.
-        alpha: float, default = 0.0
+        t : ndarray, shape (n_expiries,)
+            Expiries in years.
+        k : float or ndarray, shape (n_strikes,) or (n_expiries, n_strikes)
+            Strike grid. A one-dimensional grid is shared across expiries.
+        x0 : float
+            Current spot price.
+        vol_mkt : ndarray, shape (n_expiries, n_strikes)
+            Market implied volatilities.
+        r : float, default=0.0
+            Risk-free rate.
+        alpha : float, default=0.0
             Damping parameter.
-        n: int, default = 150
+        n : int, default=150
             Number of Chebyshev points.
-        flag_linear_approx: bool, default = True
-            If True, use linear approximation for the calibration.
+        flag_linear_approx : bool, default=True
+            If True, fit price residuals scaled by Black-Scholes vega;
+            otherwise, fit implied-volatility residuals.
 
         Returns
         -------
-        hsurf: HestonSurface
-            Calibrated HestonSurface object
-        ls: float
-            Least squares value from fitting
-
+        hsurf : HestonChebyshev
+            Calibrated Heston surface.
+        ls : float
+            Sum of squared calibration residuals.
         """
 
         disc = np.exp(-r * t)  # Discount factors

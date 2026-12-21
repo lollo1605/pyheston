@@ -14,7 +14,7 @@ from pyheston.heston.chebyshev.pricing import heston_multi
 
 
 class CalibrationHeston:
-    """Run calibration of (single) Heston model"""
+    """Calibrate one Heston model to a grid of market option data."""
 
     # floor for parameters
     eps = 1e-4
@@ -104,7 +104,21 @@ class CalibrationHeston:
         return _x0
 
     def fit(self, x0=None):
-        """Least square fitting of Heston model"""
+        """Fit Heston parameters by bounded nonlinear least squares.
+
+        Parameters
+        ----------
+        x0 : ndarray, shape (5,), optional
+            Initial parameter vector ``(v0, kappa, theta, sigma, rho)``.
+            If omitted, use the class's data-derived initial guess.
+
+        Returns
+        -------
+        params : ndarray, shape (5,)
+            Fitted parameters in the order ``(v0, kappa, theta, sigma, rho)``.
+        cost : float
+            Sum of squared residuals at the fitted parameters.
+        """
         # upper and lower bounds
         l_bounds = np.array([self.eps, self.eps, self.eps, self.eps, -1 + self.eps])
 

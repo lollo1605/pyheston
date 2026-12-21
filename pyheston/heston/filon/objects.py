@@ -10,7 +10,7 @@ from pyheston.heston.objects import HestonBase
 
 
 class HestonFilon(HestonBase):
-    """Filon method. Abstract Class"""
+    """Abstract base for Heston surfaces using Filon integration."""
 
     trunc_eps = 1e-8
 
@@ -24,21 +24,21 @@ class HestonFilon(HestonBase):
         alpha: float = 0.0,
     ):
         """
-        Initialize Heston Surface object.
+        Initialize a Filon-based Heston surface.
 
         Parameters
         ----------
-        kappa: float
-            Kappa parameter.
-        theta: float
-            Theta parameter.
-        sigma: float
-            Sigma parameter.
-        rho: float
-            Rho parameter.
-        v0: float
-            Initial value of the variance.
-        alpha: float, default = 0.0
+        kappa : float
+            Mean-reversion speed of variance.
+        theta : float
+            Long-run variance.
+        sigma : float
+            Volatility of variance.
+        rho : float
+            Correlation between asset and variance Brownian motions.
+        v0 : float
+            Initial variance.
+        alpha : float, default=0.0
             Damping parameter.
         """
         super().__init__(kappa, theta, sigma, rho, v0, alpha)
@@ -81,7 +81,7 @@ class HestonFilon(HestonBase):
 
 
 class HestonFilonAdaptive(HestonFilon):
-    """Filon method. Adaptive Algorithm"""
+    """Filon integration with adaptively selected Newton-Cotes points."""
 
     def __init__(
         self,
@@ -94,23 +94,23 @@ class HestonFilonAdaptive(HestonFilon):
         alpha=0,
     ):
         """
-        Initialize Heston Surface object.
+        Initialize an adaptively sampled Filon surface.
 
         Parameters
         ----------
-        kappa: float
-            Kappa parameter.
-        theta: float
-            Theta parameter.
-        sigma: float
-            Sigma parameter.
-        rho: float
-            Rho parameter.
-        v0: float
-            Initial value of the variance.
-        tol : float, default = 1e-8
-            Tolerance of Adaptive algorithm.
-        alpha: float, default = 0.0
+        kappa : float
+            Mean-reversion speed of variance.
+        theta : float
+            Long-run variance.
+        sigma : float
+            Volatility of variance.
+        rho : float
+            Correlation between asset and variance Brownian motions.
+        v0 : float
+            Initial variance.
+        tol : float, default=1e-8
+            Error tolerance used by the adaptive integration algorithm.
+        alpha : float, default=0.0
             Damping parameter.
         """
         super().__init__(kappa, theta, sigma, rho, v0, alpha)
@@ -140,7 +140,7 @@ class HestonFilonAdaptive(HestonFilon):
 
 
 class HestonFilonUniform(HestonFilon):
-    """Filon method. Uniform Grid"""
+    """Filon integration on a uniformly spaced frequency grid."""
 
     def __init__(
         self,
@@ -153,23 +153,23 @@ class HestonFilonUniform(HestonFilon):
         alpha: float = 0.0,
     ):
         """
-        Initialize Heston Surface object.
+        Initialize a uniformly sampled Filon surface.
 
         Parameters
         ----------
-        kappa: float
-            Kappa parameter.
-        theta: float
-            Theta parameter.
-        sigma: float
-            Sigma parameter.
-        rho: float
-            Rho parameter.
-        v0: float
-            Initial value of the variance.
-        n: int, default=150
-            NUmber of points for grid
-        alpha: float, default = 0.0
+        kappa : float
+            Mean-reversion speed of variance.
+        theta : float
+            Long-run variance.
+        sigma : float
+            Volatility of variance.
+        rho : float
+            Correlation between asset and variance Brownian motions.
+        v0 : float
+            Initial variance.
+        n : int, default=150
+            Number of points in the frequency grid.
+        alpha : float, default=0.0
             Damping parameter.
         """
         super().__init__(kappa, theta, sigma, rho, v0, alpha)

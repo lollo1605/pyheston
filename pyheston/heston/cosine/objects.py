@@ -15,7 +15,10 @@ from pyheston.heston.objects import HestonBase
 
 
 class HestonCosine(HestonBase):
-    """Cosine method"""
+    """Heston surface priced with the Fourier-cosine (COS) method.
+
+    Pricing is supported; PDF and CDF evaluation are not implemented.
+    """
 
     def __init__(
         self,
@@ -29,26 +32,26 @@ class HestonCosine(HestonBase):
         alpha: float = 0.0,
     ):
         """
-        Initialize Heston Surface object.
+        Initialize a COS-based Heston surface.
 
         Parameters
         ----------
-        kappa: float
-            Kappa parameter.
-        theta: float
-            Theta parameter.
-        sigma: float
-            Sigma parameter.
-        rho: float
-            Rho parameter.
-        v0: float
-            Initial value of the variance.
-        n: int, default = 150
-            Number of Legendre points.
-        L: float, default = 12.0
-            Domain of integration.
-        alpha: float, default = -1.0
-            Damping parameter.
+        kappa : float
+            Mean-reversion speed of variance.
+        theta : float
+            Long-run variance.
+        sigma : float
+            Volatility of variance.
+        rho : float
+            Correlation between asset and variance Brownian motions.
+        v0 : float
+            Initial variance.
+        n : int, default=150
+            Number of terms in the cosine expansion.
+        L : float, default=12.0
+            Width parameter for the characteristic-function truncation range.
+        alpha : float, default=0.0
+            Damping parameter. Must be either 0.0 or -1.0.
         """
         super().__init__(kappa, theta, sigma, rho, v0, alpha)
         self.n = n
@@ -140,8 +143,8 @@ class HestonCosine(HestonBase):
             Option strike.
         x0: float
             Current value of underlying.
-        r: float
-            Assumed interest rate. Default = 0.0.
+        r: float, default=0.0
+            Risk-free rate. Default = 0.0.
         flag_call: bool, default = True
             True for call option False for put.
         log_fwdk: float | np.ndarray | None, default = None
@@ -191,8 +194,8 @@ class HestonCosine(HestonBase):
             Time to expiry (in years).
         x0: float
             Current value of underlying.
-        r: float
-            Assumed interest rate. Default = 0.0.
+        r: float, Default = 0.0
+            Risk-free rate. Default = 0.0.
         flag_call: bool, default = True
             True for call option False for put.
 
@@ -225,9 +228,9 @@ class HestonCosine(HestonBase):
 
 
 class HestonCosineAltTrunc(HestonCosine):
-    """
-    Implements alternative truncation scheme.
-    The scheme guarantees that the Heston characteristic function is not evaluated where 0
+    """COS surface using an alternative characteristic-function truncation.
+
+    The truncation avoids evaluating the characteristic function at zero.
     """
 
     trunc_eps = 1e-8
@@ -253,7 +256,7 @@ class HestonCosineAltTrunc(HestonCosine):
 
 
 class HestonCosineNOBS(HestonCosine):
-    """Cosine method. No Black-Scholes control volatility"""
+    """COS method without a Black-Scholes control variate."""
 
     def _phi_un(self, t):
         a, b = self.ab(t)
@@ -283,8 +286,8 @@ class HestonCosineNOBS(HestonCosine):
             Option strike.
         x0: float
             Current value of underlying.
-        r: float
-            Assumed interest rate. Default = 0.0.
+        r: float, default = 0.0
+            Risk-free rate. Default = 0.0.
         flag_call: bool, default = True
             True for call option False for put.
         log_fwdk: float | np.ndarray | None, default = None
@@ -334,8 +337,8 @@ class HestonCosineNOBS(HestonCosine):
             Time to expiry (in years).
         x0: float
             Current value of underlying.
-        r: float
-            Assumed interest rate. Default = 0.0.
+        r: float, default = 0.0
+            Risk-free rate. Default = 0.0.
         flag_call: bool, default = True
             True for call option False for put.
 
