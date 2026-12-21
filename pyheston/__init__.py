@@ -14,8 +14,6 @@ Public API for Heston option pricing.
     HestonBase
     HestonChebyshev
     HestonCosine
-    HestonCosineAltTrunc
-    HestonCosineNOBS
     HestonFilonAdaptive
     HestonFilonUniform
     HestonQuadrature

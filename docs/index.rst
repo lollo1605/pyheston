@@ -31,8 +31,7 @@ European option pricing under the Heston stochastic-volatility model.
 
       .. card-footer::
 
-         .. button-ref:: pyheston
-            :ref-type: doc
+         .. button-ref:: api
             :expand:
             :color: secondary
             :click-parent:
@@ -60,5 +59,5 @@ European option pricing under the Heston stochastic-volatility model.
    :maxdepth: 2
 
    project-readme
-   pyheston
+   API <api>
    building

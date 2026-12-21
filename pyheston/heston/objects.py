@@ -25,17 +25,14 @@ from pyheston.heston.pricing import _heston_price
 class HestonBase(ABC):
     """Base class for Heston-model pricing and distribution surfaces.
 
-    The model is parameterized by variance-process parameters and initial
-    variance. Subclasses provide the numerical integration method. Public
+    Subclasses provide the numerical integration method. Public
     methods accept scalar or array-valued strikes/log-prices where indicated.
 
-    Attributes
-    ----------
-    ppf : callable
-        Vectorized inverse CDF. Accepts maturity, probability, spot, and rate.
-    price_from_delta : callable
-        Vectorized strike and price solver for a target forward delta. Accepts
-        maturity, delta, spot, rate, and call/put flag.
+    Warnings
+    --------
+    ``HestonBase`` is abstract and cannot be instantiated directly.
+    Use a concrete subclass, such as :class:`~pyheston.HestonChebyshev`.
+
     """
 
     def __init__(
@@ -81,10 +78,6 @@ class HestonBase(ABC):
         # cache functions. Cache is deleted when object is deleted
         self.v0_bs = lru_cache(128)(self._v0_bs)
         self.c = lru_cache(128)(self._c)
-
-        # vectorize
-        self.ppf = np.vectorize(self._ppf)
-        self.price_from_delta = np.vectorize(self._price_from_delta)
 
     def _v0_bs(self, t, alpha):
         """
@@ -184,12 +177,19 @@ class HestonBase(ABC):
         pdf : float or ndarray
             Probability density at ``log_s``.
 
+
         Examples
         --------
+        Evaluate the log-spot density at three expiry spot levels.
+
         >>> import numpy as np
         >>> from pyheston import HestonChebyshev
-        >>> surface = HestonChebyshev(2.0, 0.04, 0.3, -0.7, 0.04)
-        >>> surface.pdf(t=1.0, log_s=np.log(100.0), x0=100.0, r=0.03)
+        >>> surface = HestonChebyshev(
+        ...     kappa=2.0, theta=0.04, sigma=0.3, rho=-0.7, v0=0.04, n=256
+        ... )
+        >>> log_spots = np.log([90.0, 100.0, 110.0])
+        >>> pdfs = surface.pdf(t=1.0, log_s=log_spots, x0=100.0, r=0.03)
+
         """
 
         fwd = x0 / np.exp(-r * t)
@@ -233,10 +233,17 @@ class HestonBase(ABC):
 
         Examples
         --------
+        Compute the probability that the expiry spot is at or below each level.
+
         >>> import numpy as np
         >>> from pyheston import HestonChebyshev
-        >>> surface = HestonChebyshev(2.0, 0.04, 0.3, -0.7, 0.04)
-        >>> surface.cdf(t=1.0, log_s=np.log(100.0), x0=100.0, r=0.03)
+        >>> surface = HestonChebyshev(
+        ...     kappa=2.0, theta=0.04, sigma=0.3, rho=-0.7, v0=0.04, n=256
+        ... )
+        >>> log_spots = np.log([90.0, 100.0, 110.0])
+        >>> cdfs = surface.cdf(
+        ...     t=1.0, log_s=log_spots, x0=100.0, r=0.03
+        ... )
         """
 
         fwd = x0 / np.exp(-r * t)
@@ -251,13 +258,13 @@ class HestonBase(ABC):
         cdf = _heston_cdf(log_fwds, t, v0b, cdf_diff)
         return cdf
 
-    def _ppf(
+    def ppf(
         self,
         t: float,
-        p: float,
+        p: float | np.ndarray,
         x0: float,
         r: float = 0.0,
-    ) -> float:
+    ) -> float | np.ndarray:
         """
         Calculate a log-spot quantile by inverting the CDF.
 
@@ -265,8 +272,8 @@ class HestonBase(ABC):
         ----------
         t : float
             Time to expiry, in years.
-        p : float
-            Probability level, strictly between 0 and 1.
+        p : float | np.ndarray
+            Percentile, strictly between 0 and 1.
         x0 : float
             Current spot price.
         r : float, default=0.0
@@ -276,8 +283,31 @@ class HestonBase(ABC):
         -------
         log_s : float
             Log spot price at expiry corresponding to probability level ``p``.
-        """
 
+        Examples
+        --------
+        Compute the 5th, 50th, and 95th percentiles of the spot price at expiry.
+
+        >>> import numpy as np
+        >>> from pyheston import HestonChebyshev
+        >>> surface = HestonChebyshev(
+        ...     kappa=2.0, theta=0.04, sigma=0.3, rho=-0.7, v0=0.04, n=256
+        ... )
+        >>> p = np.array([0.05, 0.50, 0.95])
+        >>> log_quantiles = surface.ppf(t=1.0, p=p, x0=100.0, r=0.03)
+        >>> spot_quantiles = np.exp(log_quantiles)
+
+        """
+        return np.vectorize(self._ppf)(t, p, x0, r)
+
+    def _ppf(
+        self,
+        t: float,
+        p: float,
+        x0: float,
+        r: float = 0.0,
+    ) -> float:
+        """ppf for single percentile. Use root finding to get ppf."""
         # use root finding to get ppf
         log_s_root = root_scalar(
             lambda log_s: self.cdf(t, log_s, x0, r) - p,
@@ -324,9 +354,15 @@ class HestonBase(ABC):
 
         Examples
         --------
+        Price one-year calls at three strikes.
+
+        >>> import numpy as np
         >>> from pyheston import HestonChebyshev
-        >>> surface = HestonChebyshev(2.0, 0.04, 0.3, -0.7, 0.04, n=256)
-        >>> surface.price(t=1.0, k=100.0, x0=100.0, r=0.03)
+        >>> surface = HestonChebyshev(
+        ...     kappa=2.0, theta=0.04, sigma=0.3, rho=-0.7, v0=0.04, n=256
+        ... )
+        >>> strikes = np.array([90.0, 100.0, 110.0])
+        >>> prices = surface.price(t=1.0, k=strikes, x0=100.0, r=0.03)
         """
 
         # forward price and discount factor
@@ -391,10 +427,17 @@ class HestonBase(ABC):
 
         Examples
         --------
+        Compute call prices, implied volatilities, forward deltas, and
+        strike derivatives of delta at three strikes.
+
+        >>> import numpy as np
         >>> from pyheston import HestonChebyshev
-        >>> surface = HestonChebyshev(2.0, 0.04, 0.3, -0.7, 0.04)
-        >>> price, implied_vol, delta, delta_k = surface.greeks(
-        ...     t=1.0, k=100.0, x0=100.0, r=0.03
+        >>> surface = HestonChebyshev(
+        ...     kappa=2.0, theta=0.04, sigma=0.3, rho=-0.7, v0=0.04, n=256
+        ... )
+        >>> strikes = np.array([90.0, 100.0, 110.0])
+        >>> prices, implied_vols, deltas, delta_k = surface.greeks(
+        ...     t=1.0, k=strikes, x0=100.0, r=0.03
         ... )
         """
 
@@ -416,14 +459,14 @@ class HestonBase(ABC):
 
         return hs, sigma, delta, delta_k
 
-    def _price_from_delta(
+    def price_from_delta(
         self,
         t: float,
-        delta: float,
+        delta: float | np.ndarray,
         x0: float,
         r: float = 0.0,
         flag_call: bool = True,
-    ) -> tuple[float, float]:
+    ) -> tuple[float | np.ndarray, float]:
         """
         Find the strike and price corresponding to a target forward delta.
 
@@ -431,7 +474,7 @@ class HestonBase(ABC):
         ----------
         t : float
             Time to expiry, in years.
-        delta : float
+        delta : float | np.ndarray
             Target Black-Scholes forward delta. Must lie in ``(0, 1)`` for a
             call or ``(-1, 0)`` for a put.
         x0 : float
@@ -443,10 +486,39 @@ class HestonBase(ABC):
 
         Returns
         -------
-        k : float
+        k : float | np.ndarray
             Strike corresponding to ``delta``.
-        price : float
+        price : float | np.ndarray
             Option price at the returned strike.
+
+        Examples
+        --------
+        Find the strikes and prices for one-year calls with undiscounted
+        Black-Scholes forward deltas of 0.25, 0.50, and 0.75.
+
+        >>> import numpy as np
+        >>> from pyheston import HestonChebyshev
+        >>> surface = HestonChebyshev(
+        ...     kappa=2.0, theta=0.04, sigma=0.3, rho=-0.7, v0=0.04, n=256
+        ... )
+        >>> deltas = np.array([0.25, 0.50, 0.75])
+        >>> strikes, prices = surface.price_from_delta(
+        ...     t=1.0, delta=deltas, x0=100.0, r=0.03, flag_call=True
+        ... )
+        """
+
+        return np.vectorize(self._price_from_delta)(t, delta, x0, r, flag_call)
+
+    def _price_from_delta(
+        self,
+        t: float,
+        delta: float,
+        x0: float,
+        r: float = 0.0,
+        flag_call: bool = True,
+    ) -> tuple[float, float]:
+        """
+        `price_from_delta` from single delta. Use root finding to get strike for given delta.
         """
 
         # TODO fix put delta caclulation

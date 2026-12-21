@@ -13,20 +13,8 @@ pricing. Under the paper's regularity assumptions and with `alpha=0`, **absolute
 pricing errors are uniformly bounded across strikes**, including extreme in- and
 out-of-the-money options.
 
-The paper also derives a Heston characteristic-function formulation that remains
+We also derive a Heston characteristic-function formulation that remains
 stable as volatility of variance tends to zero.
-
-## Implemented methods
-
-- `pyheston/heston/`: Heston pricing via Chebyshev (`HestonChebyshev`), COS
-  (`HestonCosine`), quadrature (`HestonQuadrature`), and Filon (`HestonFilon`).
-  Chebyshev also supports PDF/CDF evaluation and calibration with analytic
-  parameter gradients.
-- `pyheston/blackscholes/`: Black-Scholes pricing, implied volatility, and
-  distribution utilities.
-- `pyheston_gpu/`: CuPy/CUDA implementations of Chebyshev and quadrature pricing.
-- `tests/` and `tools/`: tests, benchmarks, calibration examples, and plotting
-  scripts.
 
 ## Installation
 
@@ -42,11 +30,11 @@ Optional dependencies can be installed from the checkout:
 
 - Development and tests: `pip install -e ".[dev]"`.
 - Documentation: `pip install -e ".[docs]"`.
-- MKL acceleration: `pip install -e ".[mkl]"` (SciPy supplies the DCT by default).
-- GPU support: `pip install -e ".[gpu]"` (CuPy for CUDA 12). This option requires
-  a working CUDA installation and a compatible GPU. The option is only useful for
-  very large option batches or for large values of `N` (number of
-  characteristic-function evaluation).
+- MKL acceleration: `pip install -e ".[mkl]"`. Requires an Intel CPU.
+  Replaces SciPy for faster DCT-II calculations.
+- GPU support: `pip install -e ".[gpu]"` (CuPy for CUDA 12). Requires
+  a working CUDA installation and a compatible GPU. Only useful for
+  a large values of `N` (number of characteristic-function evaluation).
   For smaller problems, the CPU implementation is faster.
 - Research tools: `pip install -e ".[tools]"`.
 

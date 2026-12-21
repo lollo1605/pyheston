@@ -2,7 +2,6 @@ from functools import lru_cache
 
 import numpy as np
 from scipy.fft import ifft
-from scipy.optimize import root_scalar
 
 from pyheston.heston.cosine.pricing import (
     _ab,
@@ -205,6 +204,26 @@ class HestonCosine(HestonBase):
             Strikes of FFT grid.
         hs: np.ndarray
             Option prices.
+
+
+        Warnings
+        --------
+        The FFT strike grid is determined internally and contains exactly
+        ``n`` strikes. It cannot be supplied by the caller. To price at
+        user-specified strikes, use :meth:`~pyheston.HestonBase.price` instead.
+
+        Examples
+        --------
+        Price one-year calls across the FFT strike grid. The method
+        returns the strikes and their corresponding prices.
+
+        >>> from pyheston import HestonCosine
+        >>> surface = HestonCosine(
+        ...     kappa=2.0, theta=0.04, sigma=0.3, rho=-0.7, v0=0.04, n=256
+        ... )
+        >>> strikes, prices = surface.price_fft(
+        ...     t=1.0, x0=100.0, r=0.03, flag_call=True
+        ... )
         """
 
         # forward price and discount factor
@@ -348,6 +367,26 @@ class HestonCosineNOBS(HestonCosine):
             Strikes of FFT grid.
         hs: np.ndarray
             Option prices.
+
+        Warnings
+        --------
+        The FFT strike grid is determined internally and contains exactly
+        ``n`` strikes. It cannot be supplied by the caller. To price at
+        user-specified strikes, use :meth:`price` instead.
+
+        Examples
+        --------
+        Price one-year calls across the FFT strike grid. The method
+        returns the strikes and their corresponding prices.
+
+        >>> from pyheston import HestonCosine
+        >>> surface = HestonCosine(
+        ...     kappa=2.0, theta=0.04, sigma=0.3, rho=-0.7, v0=0.04, n=256
+        ... )
+        >>> strikes, prices = surface.price_fft(
+        ...     t=1.0, x0=100.0, r=0.03, flag_call=True
+        ... )
+
         """
 
         # forward price and discount factor

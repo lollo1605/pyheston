@@ -32,6 +32,22 @@ source_suffix = {
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 autosummary_generate = True
+autosummary_context = {
+    "api_methods": {
+        "pyheston.HestonBase": [
+            "price",
+            "price_from_delta",
+            "pdf",
+            "cdf",
+            "ppf",
+            "greeks",
+        ],
+        "pyheston.HestonChebyshev": ["fit_single"],
+        "pyheston.HestonCosine": ["price_fft"],
+    },
+    "api_attributes": {},
+}
+numpydoc_show_class_members = False
 
 # If true, '()' will be appended to :func: etc. cross-reference text.
 add_function_parentheses = False
