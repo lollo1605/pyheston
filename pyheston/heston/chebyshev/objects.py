@@ -131,14 +131,16 @@ class HestonChebyshev(HestonBase):
         ----------
         t : ndarray, shape (n_expiries,)
             Expiries in years.
-        k : float or ndarray, shape (n_strikes,) or (n_expiries, n_strikes)
-            Strike grid. A one-dimensional grid is shared across expiries.
+        k : float or ndarray
+            Strike or strikes. A scalar is broadcast to all expiries; an array
+            may have shape ``(n_strikes,)`` (shared across expiries) or
+            ``(n_expiries, n_strikes)`` (one row per expiry).
         x0 : float
             Current spot price.
         vol_mkt : ndarray, shape (n_expiries, n_strikes)
             Market implied volatilities.
         r : float, default=0.0
-            Risk-free rate.
+            Discount rate.
         alpha : float, default=0.0
             Damping parameter.
         n : int, default=150
@@ -153,6 +155,25 @@ class HestonChebyshev(HestonBase):
             Calibrated Heston surface.
         ls : float
             Sum of squared calibration residuals.
+
+        Examples
+        --------
+        Fit to a volatility grid with one strike array shared across expiries:
+
+        >>> import numpy as np
+        >>> from pyheston import HestonChebyshev
+        >>> expiries = np.array([0.5, 1.0])
+        >>> strikes = np.array([90.0, 100.0, 110.0])
+        >>> market_vols = np.array([[0.23, 0.20, 0.19],
+        ...                         [0.22, 0.20, 0.21]])
+        >>> surface, residual = HestonChebyshev.fit_single(
+        ...     t=expiries, k=strikes, x0=100.0, vol_mkt=market_vols, r=0.03
+        ... )
+        >>> fitted_vols = np.vstack(
+        ...     [surface.greeks(t_i, strikes, 100.0, r=0.03)[1] for t_i in expiries]
+        ... )
+        >>> fitted_vols.shape
+        (2, 3)
         """
 
         disc = np.exp(-r * t)  # Discount factors

@@ -194,12 +194,19 @@ class HestonBase(ABC):
         x0 : float
             Current spot price.
         r : float, default=0.0
-            Continuously compounded risk-free rate.
+            Discount rate.
 
         Returns
         -------
         pdf : float or ndarray
             Probability density at ``log_s``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pyheston import HestonChebyshev
+        >>> surface = HestonChebyshev(2.0, 0.04, 0.3, -0.7, 0.04)
+        >>> surface.pdf(t=1.0, log_s=np.log(100.0), x0=100.0, r=0.03)
         """
 
         fwd = x0 / np.exp(-r * t)
@@ -233,13 +240,20 @@ class HestonBase(ABC):
         x0 : float
             Current spot price.
         r : float, default=0.0
-            Continuously compounded risk-free rate.
+            Discount rate.
 
         Returns
         -------
         cdf : float or ndarray
             Probability that the log spot at expiry is less than or equal to
             ``log_s``.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> from pyheston import HestonChebyshev
+        >>> surface = HestonChebyshev(2.0, 0.04, 0.3, -0.7, 0.04)
+        >>> surface.cdf(t=1.0, log_s=np.log(100.0), x0=100.0, r=0.03)
         """
 
         fwd = x0 / np.exp(-r * t)
@@ -273,7 +287,7 @@ class HestonBase(ABC):
         x0 : float
             Current spot price.
         r : float, default=0.0
-            Continuously compounded risk-free rate.
+            Discount rate.
 
         Returns
         -------
@@ -314,7 +328,7 @@ class HestonBase(ABC):
         x0 : float
             Current spot price.
         r : float, default=0.0
-            Continuously compounded risk-free rate.
+            Discount rate.
         flag_call : bool, default=True
             If True, price a call; otherwise, price a put.
         log_fwdk : float or ndarray or None, default=None
@@ -324,6 +338,12 @@ class HestonBase(ABC):
         -------
         price : float or ndarray
             Discounted option price or prices.
+
+        Examples
+        --------
+        >>> from pyheston import HestonChebyshev
+        >>> surface = HestonChebyshev(2.0, 0.04, 0.3, -0.7, 0.04, n=256)
+        >>> surface.price(t=1.0, k=100.0, x0=100.0, r=0.03)
         """
 
         # forward price and discount factor
@@ -369,7 +389,7 @@ class HestonBase(ABC):
         x0 : float
             Current spot price.
         r : float, default=0.0
-            Continuously compounded risk-free rate.
+            Discount rate.
         flag_call : bool, default=True
             If True, calculate call Greeks; otherwise, calculate put Greeks.
         log_fwdk : float or ndarray or None, default=None
@@ -382,9 +402,9 @@ class HestonBase(ABC):
         sigma : float or ndarray
             Black-Scholes implied volatility corresponding to the price.
         delta : float or ndarray
-            Black-Scholes forward delta.
+            Black-Scholes undiscounted forward delta.
         delta_k : float or ndarray
-            Derivative of forward delta with respect to strike.
+            Derivative of ``delta`` with respect to strike.
         """
 
         # forward price and discount factor
@@ -426,7 +446,7 @@ class HestonBase(ABC):
         x0 : float
             Current spot price.
         r : float, default=0.0
-            Continuously compounded risk-free rate.
+            Discount rate.
         flag_call : bool, default=True
             If True, solve for a call; otherwise, solve for a put.
 
