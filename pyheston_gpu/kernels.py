@@ -1,5 +1,6 @@
 import subprocess
 from pathlib import Path
+from functools import cache
 
 import cupy as cp
 import numpy as np
@@ -8,34 +9,37 @@ import numpy as np
 script_dir = Path(__file__).parent
 path_cubin = script_dir.parent / "gpu_cache/kernels.cubin"
 
-# check that cubin file exist
-if not path_cubin.exists():
-    # get device property
-    major = cp.cuda.runtime.getDeviceProperties(0)["major"]
-    minor = cp.cuda.runtime.getDeviceProperties(0)["minor"]
-    gpu_arch = f"{major}{minor}"
 
-    # Ensure output directory exists
-    path_cubin.parent.mkdir(parents=True, exist_ok=True)
+@cache
+def _get_module():
+    # check that cubin file exist
+    if not path_cubin.exists():
+        # get device property
+        major = cp.cuda.runtime.getDeviceProperties(0)["major"]
+        minor = cp.cuda.runtime.getDeviceProperties(0)["minor"]
+        gpu_arch = f"{major}{minor}"
 
-    # Run nvcc
-    cmd = [
-        "nvcc",
-        "--cubin",
-        f"--gpu-architecture=sm_{gpu_arch}",
-        "--std=c++17",
-        "--allow-unsupported-compiler",
-        "-o",
-        str(path_cubin),
-        str(script_dir / "cuda/kernels.cu"),
-    ]
+        # Ensure output directory exists
+        path_cubin.parent.mkdir(parents=True, exist_ok=True)
 
-    print("Running:", " ".join(cmd))
-    subprocess.run(cmd, check=True)
-    print(f"Compilation completed. Output: {path_cubin}")
+        # Run nvcc
+        cmd = [
+            "nvcc",
+            "--cubin",
+            f"--gpu-architecture=sm_{gpu_arch}",
+            "--std=c++17",
+            "--allow-unsupported-compiler",
+            "-o",
+            str(path_cubin),
+            str(script_dir / "cuda/kernels.cu"),
+        ]
 
+        print("Running:", " ".join(cmd))
+        subprocess.run(cmd, check=True)
+        print(f"Compilation completed. Output: {path_cubin}")
 
-module_common = cp.RawModule(path=str(path_cubin))
+    return cp.RawModule(path=str(path_cubin))
+
 
 ########################################################################################################################
 # Load CUDA kernels
@@ -46,7 +50,7 @@ def _load_kernel(name):
 
     def kernel(*args, dtype=np.float64, **kwargs):
         name_ = f"{name}_32" if dtype == np.float32 else f"{name}_64"
-        return module_common.get_function(name_)(*args, **kwargs)
+        return _get_module().get_function(name_)(*args, **kwargs)
 
     return kernel
 
