@@ -8,7 +8,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from pyheston.heston import HestonChebyshev, HestonCosine, HestonCosineNOBS
+from pyheston.heston import HestonChebyshev, HestonCOS, HestonCOSnoBS
 
 file = Path(__file__)
 tools_dir = file.parents[1]
@@ -38,17 +38,17 @@ kwargs_price["flag_call"] = flag_call
 # create objects
 
 hsurf_exact = HestonChebyshev(**kwargs_surf, alpha=0.0, n=n_large)
-hsurf_cos_bs_parity = HestonCosine(**kwargs_surf, n=n, L=L, alpha=-1.0)
-hsurf_cos_parity = HestonCosineNOBS(**kwargs_surf, n=n, L=L, alpha=-1.0)
-hsurf_cos_bs = HestonCosine(**kwargs_surf, n=n, L=L, alpha=0.0)
-hsurf_cos = HestonCosineNOBS(**kwargs_surf, n=n, L=L, alpha=0.0)
+hsurf_cos_bs_parity = HestonCOS(**kwargs_surf, n=n, L=L, alpha=-1.0)
+hsurf_cos_parity = HestonCOSnoBS(**kwargs_surf, n=n, L=L, alpha=-1.0)
+hsurf_cos_bs = HestonCOS(**kwargs_surf, n=n, L=L, alpha=0.0)
+hsurf_cos = HestonCOSnoBS(**kwargs_surf, n=n, L=L, alpha=0.0)
 
 print(
     f"Exact                           : {hsurf_exact.price(**kwargs_price)}\n"
-    f"Cosine (BS control, C/P Parity) : {hsurf_cos_bs_parity.price(**kwargs_price)}\n"
-    f"Cosine (C/P Parity)             : {hsurf_cos_parity.price(**kwargs_price)}\n"
-    f"Cosine (BS control, Direct)     : {hsurf_cos_bs.price(**kwargs_price)}\n"
-    f"Cosine (Direct)                 : {hsurf_cos.price(**kwargs_price)}\n"
+    f"COS (BS control, C/P Parity) : {hsurf_cos_bs_parity.price(**kwargs_price)}\n"
+    f"COS (C/P Parity)             : {hsurf_cos_parity.price(**kwargs_price)}\n"
+    f"COS (BS control, Direct)     : {hsurf_cos_bs.price(**kwargs_price)}\n"
+    f"COS (Direct)                 : {hsurf_cos.price(**kwargs_price)}\n"
 )
 
 ########################################################################################################################
@@ -70,17 +70,17 @@ fig, ax = plt.subplots(layout="tight", figsize=(16, 9))
 ax.loglog(
     kk,
     np.abs(price_cos_bs_parity - price_exact),
-    label=f"Cosine (BS control, C/P Parity, {n} points)",
+    label=f"COS (BS control, C/P Parity, {n} points)",
 )
 ax.loglog(
-    kk, np.abs(price_cos_parity - price_exact), label=f"Cosine (C/P Parity, {n} points)"
+    kk, np.abs(price_cos_parity - price_exact), label=f"COS (C/P Parity, {n} points)"
 )
 ax.loglog(
     kk,
     np.abs(price_cos_bs - price_exact),
-    label=f"Cosine (BS control, Direct, {n} points)",
+    label=f"COS (BS control, Direct, {n} points)",
 )
-ax.loglog(kk, np.abs(price_cos - price_exact), label=f"Cosine (Direct, {n} points)")
+ax.loglog(kk, np.abs(price_cos - price_exact), label=f"COS (Direct, {n} points)")
 ax.grid(axis="y")
 ax.legend()
 plt.xlabel("strike")

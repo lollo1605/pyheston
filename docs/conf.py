@@ -32,22 +32,61 @@ source_suffix = {
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 autosummary_generate = True
+
+# List of methods to inlcude in the documentation
+common = ["price", "price_from_delta", "greeks"]
+distribution = ["pdf", "cdf", "ppf"]
+full = common + distribution
+
 autosummary_context = {
     "api_methods": {
-        "pyheston.HestonBase": [
-            "price",
-            "price_from_delta",
-            "pdf",
-            "cdf",
-            "ppf",
-            "greeks",
-        ],
-        "pyheston.HestonChebyshev": ["fit_single"],
-        "pyheston.HestonCosine": ["price_fft"],
+        "pyheston.HestonBase": full,
+        "pyheston.HestonChebyshev": full + ["fit_single"],
+        "pyheston.HestonQuadrature": full,
+        "pyheston.HestonCOS": common + ["price_fft"],
+        "pyheston.HestonFilonAdaptive": common,
+        "pyheston_gpu.HestonChebyshevGPU": full + ["fit_single"],
+        "pyheston_gpu.HestonQuadratureGPU": full,
     },
-    "api_attributes": {},
 }
+
+from pyheston import (
+    HestonBase,
+    HestonChebyshev,
+    HestonQuadrature,
+    HestonCOS,
+    HestonFilonAdaptive,
+)
+from pyheston_gpu import HestonChebyshevGPU, HestonQuadratureGPU
+
+classes = {
+    "pyheston.HestonBase": HestonBase,
+    "pyheston.HestonChebyshev": HestonChebyshev,
+    "pyheston.HestonQuadrature": HestonQuadrature,
+    "pyheston.HestonCOS": HestonCOS,
+    "pyheston.HestonFilonAdaptive": HestonFilonAdaptive,
+    "pyheston_gpu.HestonChebyshevGPU": HestonChebyshevGPU,
+    "pyheston_gpu.HestonQuadratureGPU": HestonQuadratureGPU,
+}
+
+
+def defining_class(cls, method):
+    return next(base for base in cls.__mro__ if method in vars(base))
+
+
+public_names = {cls: name for name, cls in classes.items()}
+
+autosummary_context["method_owners"] = {
+    name: {
+        method: public_names[defining_class(cls, method)]
+        for method in autosummary_context["api_methods"][name]
+    }
+    for name, cls in classes.items()
+}
+
 numpydoc_show_class_members = False
+
+autodoc_default_options = {"show-inheritance": True}
 
 # If true, '()' will be appended to :func: etc. cross-reference text.
 add_function_parentheses = False

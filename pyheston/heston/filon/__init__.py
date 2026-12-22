@@ -1,1 +1,1 @@
-from pyheston.heston.filon.objects import HestonFilonAdaptive, HestonFilonUniform
+from pyheston.heston.filon.objects import HestonFilon, HestonFilonAdaptive, HestonFilonUniform

@@ -1,3 +1,4 @@
+
 .. raw:: html
 
    <div class="prename">{{ module }}.</div>
@@ -10,24 +11,38 @@
 
 .. autoclass:: {{ objname }}
 
-  {% set selected = api_methods.get(fullname, []) %}
-  {% if selected %}
-  .. autosummary::
-    :toctree:
+{% set selected = api_methods.get(fullname, []) %}
+{% set owners = method_owners.get(fullname, {}) %}
 
-  {% for item in selected %}
-    ~{{ objname }}.{{ item }}
-  {% endfor %}
+{% set own = [] %}
+{% set inherited = [] %}
 
-  {% endif %}
-  
-  {% set selected_attrs = api_attributes.get(fullname, []) %}
-  {% if selected_attrs %}
-  .. autosummary::
-    :toctree:
+{% for item in selected %}
+{% if owners[item] == fullname %}
+{% set _ = own.append(item) %}
+{% else %}
+{% set _ = inherited.append(item) %}
+{% endif %}
+{% endfor %}
 
-  {% for item in selected_attrs %}
-    ~{{ objname }}.{{ item }}
-  {% endfor %}
+{% if own %}
+.. rubric:: Methods
 
-  {% endif %}
+.. autosummary::
+   :toctree: {{ objname }}
+
+{% for item in own %}
+   ~{{ fullname }}.{{ item }}
+{% endfor %}
+{% endif %}
+
+{% if inherited %}
+.. rubric:: Inherited methods
+
+.. autosummary::
+
+{% for item in inherited %}
+   ~{{ owners[item] }}.{{ item }}
+{% endfor %}
+{% endif %}
+

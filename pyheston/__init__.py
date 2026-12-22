@@ -13,9 +13,8 @@ Public API for Heston option pricing.
 
     HestonBase
     HestonChebyshev
-    HestonCosine
+    HestonCOS
     HestonFilonAdaptive
-    HestonFilonUniform
     HestonQuadrature
 
 """
@@ -23,9 +22,10 @@ Public API for Heston option pricing.
 from pyheston.heston import (
     HestonBase,
     HestonChebyshev,
-    HestonCosine,
-    HestonCosineAltTrunc,
-    HestonCosineNOBS,
+    HestonCOS,
+    HestonCOSAltTrunc,
+    HestonCOSnoBS,
+    HestonFilon,
     HestonFilonAdaptive,
     HestonFilonUniform,
     HestonQuadrature,

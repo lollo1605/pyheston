@@ -4,7 +4,7 @@ from data import TestCase
 
 from pyheston import (
     HestonChebyshev,
-    HestonCosine,
+    HestonCOS,
     HestonFilonAdaptive,
     HestonQuadrature,
 )
@@ -63,7 +63,7 @@ methods = {
     ),
 }
 hsurf_cos = {
-    (L, alpha): HestonCosine(**kwargs_surf, n=n, L=L, alpha=alpha)
+    (L, alpha): HestonCOS(**kwargs_surf, n=n, L=L, alpha=alpha)
     for L in cos_styles
     for alpha in cos_colors
 }

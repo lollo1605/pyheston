@@ -13,7 +13,7 @@ from pyheston.heston.cosine.pricing_nobs import phi_un_nobs
 from pyheston.heston.objects import HestonBase
 
 
-class HestonCosine(HestonBase):
+class HestonCOS(HestonBase):
     """Heston surface priced with the Fourier-cosine (COS) method.
 
     Pricing is supported; PDF and CDF evaluation are not implemented.
@@ -69,11 +69,11 @@ class HestonCosine(HestonBase):
     @alpha.setter
     def alpha(self, value):
         if value not in [0.0, -1.0]:
-            raise ValueError("alpha must be 0.0 or -1.0 for Cosine method")
+            raise ValueError("alpha must be 0.0 or -1.0 for COS method")
 
         self._alpha = value
 
-        # set default flag_call. This determines whether the Cosine method calculate call or put prices before applying put-call parity
+        # set default flag_call. This determines whether the COS method calculate call or put prices before applying put-call parity
         self.flag_call_default = False if value == -1.0 else True
 
     def _ab(self, t):
@@ -89,19 +89,19 @@ class HestonCosine(HestonBase):
 
     def _integral_pdf(self, t, log_fwdk):
         # TODO this is actually easy to implement
-        raise NotImplementedError("PDF integral not implemented in HestonCosine")
+        raise NotImplementedError("PDF integral not implemented in HestonCOS")
 
     def _integral_cdf(self, t, log_fwdk):
-        raise NotImplementedError("CDF integral not implemented in HestonCosine")
+        raise NotImplementedError("CDF integral not implemented in HestonCOS")
 
     def _integral_price(self, t, log_fwdk):
-        """Calculate COS integral"""
+        """Calculate COS integral. we return -np.pi * int_cosine to align with HestonBase"""
         # extremes of integration and evaluated characteristic function
         a, b = self.ab(t)
         phi_un = self.phi_un(t)
 
         int_cosine = integral_cosine(log_fwdk, phi_un, a, b)
-        return int_cosine
+        return -np.pi * int_cosine
 
     def _log_fwdk_fft(self, t):
         """Calculate the grid of log forward k for FFT"""
@@ -119,61 +119,6 @@ class HestonCosine(HestonBase):
         int_cosine = ifft(phi_un, norm="forward").real
 
         return log_fwdk_fft, int_cosine
-
-    def price(
-        self,
-        t: float,
-        k: float | np.ndarray,
-        x0: float,
-        r: float = 0.0,
-        flag_call: bool = True,
-        log_fwdk: float | np.ndarray | None = None,
-    ) -> float | np.ndarray:
-        """
-        Calculate price of a Vanilla option.
-
-        Heston Model is rewritten in terms of T-Forwards so that mu = 0.
-
-        Parameters
-        ----------
-        t: float
-            Time to expiry (in years).
-        k: float | np.ndarray
-            Option strike.
-        x0: float
-            Current value of underlying.
-        r: float, default=0.0
-            Risk-free rate. Default = 0.0.
-        flag_call: bool, default = True
-            True for call option False for put.
-        log_fwdk: float | np.ndarray | None, default = None
-            Precomputed log(fwd/k). If None it will be computed internally.
-
-        Returns
-        -------
-        hs: float | np.ndarray
-            Option price.
-        """
-
-        # forward price and discount factor
-        disc = np.exp(-r * t)
-        fwd = x0 / disc
-
-        # equivalent Black-SCholes volatility
-        v0b = self.v0_bs(t, self.alpha)
-
-        # integral. Always caclualte for put option, as call prices are handled by Black-Scholes control variate
-        if log_fwdk is None:
-            log_fwdk = self.log_fwdk(fwd, k)
-
-        int_cosine = self._integral_price(t, log_fwdk)
-
-        # price
-        hs = heston_price_cosine(
-            k, fwd, log_fwdk, disc, t, v0b, int_cosine, self.alpha, flag_call
-        )
-
-        return hs
 
     def price_fft(
         self,
@@ -217,8 +162,8 @@ class HestonCosine(HestonBase):
         Price one-year calls across the FFT strike grid. The method
         returns the strikes and their corresponding prices.
 
-        >>> from pyheston import HestonCosine
-        >>> surface = HestonCosine(
+        >>> from pyheston import HestonCOS
+        >>> surface = HestonCOS(
         ...     kappa=2.0, theta=0.04, sigma=0.3, rho=-0.7, v0=0.04, n=256
         ... )
         >>> strikes, prices = surface.price_fft(
@@ -246,7 +191,7 @@ class HestonCosine(HestonBase):
         return k, hs
 
 
-class HestonCosineAltTrunc(HestonCosine):
+class HestonCOSAltTrunc(HestonCOS):
     """COS surface using an alternative characteristic-function truncation.
 
     The truncation avoids evaluating the characteristic function at zero.
@@ -260,7 +205,7 @@ class HestonCosineAltTrunc(HestonCosine):
         # asymptotic behavior of characteristic function
         c = self.c(t, self.alpha)
 
-        # same last point as in HestonCosine
+        # same last point as in HestonCOS
         y = -0.5 * np.pi / self.n
         u = -np.cos(y)
         v = np.sin(y)
@@ -274,7 +219,7 @@ class HestonCosineAltTrunc(HestonCosine):
         return -b, b
 
 
-class HestonCosineNOBS(HestonCosine):
+class HestonCOSnoBS(HestonCOS):
     """COS method without a Black-Scholes control variate."""
 
     def _phi_un(self, t):
@@ -293,29 +238,48 @@ class HestonCosineNOBS(HestonCosine):
         log_fwdk: float | np.ndarray | None = None,
     ) -> float | np.ndarray:
         """
-        Calculate price of a Vanilla option.
+        Calculate the price of a European vanilla option.
 
-        Heston Model is rewritten in terms of T-Forwards so that mu = 0.
+        The model is expressed in terms of maturity forwards.
 
         Parameters
         ----------
-        t: float
-            Time to expiry (in years).
-        k: float | np.ndarray
-            Option strike.
-        x0: float
-            Current value of underlying.
-        r: float, default = 0.0
-            Risk-free rate. Default = 0.0.
-        flag_call: bool, default = True
-            True for call option False for put.
-        log_fwdk: float | np.ndarray | None, default = None
-            Precomputed log(fwd/k). If None it will be computed internally.
+        t : float
+            Time to expiry, in years.
+        k : float or ndarray
+            Option strike or strikes.
+        x0 : float
+            Current spot price.
+        r : float, default=0.0
+            Discount rate.
+        flag_call : bool, default=True
+            If True, price a call; otherwise, price a put.
+        log_fwdk : float or ndarray or None, default=None
+            Precomputed ``log(fwd / k)``. If None, it is computed internally.
 
         Returns
         -------
-        hs: float | np.ndarray
-            Option price.
+        price : float or ndarray
+            Discounted option price or prices.
+
+        Notes
+        -----
+        Unlike :meth:`~pyheston.HestonBase.price`, this method evaluates
+        the COS expansion directly, without a Black-Scholes control variate.
+        Put-call parity is applied when the requested option type differs
+        from the one used in the COS expansion.
+
+        Examples
+        --------
+        Price one-year calls at three strikes.
+
+        >>> import numpy as np
+        >>> from pyheston import HestonCOSnoBS
+        >>> surface = HestonCOSnoBS(
+        ...     kappa=2.0, theta=0.04, sigma=0.3, rho=-0.7, v0=0.04, n=256
+        ... )
+        >>> strikes = np.array([90.0, 100.0, 110.0])
+        >>> prices = surface.price(t=1.0, k=strikes, x0=100.0, r=0.03)
         """
 
         # forward price and discount factor
@@ -379,8 +343,8 @@ class HestonCosineNOBS(HestonCosine):
         Price one-year calls across the FFT strike grid. The method
         returns the strikes and their corresponding prices.
 
-        >>> from pyheston import HestonCosine
-        >>> surface = HestonCosine(
+        >>> from pyheston import HestonCOS
+        >>> surface = HestonCOS(
         ...     kappa=2.0, theta=0.04, sigma=0.3, rho=-0.7, v0=0.04, n=256
         ... )
         >>> strikes, prices = surface.price_fft(

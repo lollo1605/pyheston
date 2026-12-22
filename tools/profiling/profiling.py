@@ -55,7 +55,7 @@ def _get_model(case):
         case 3:
             return HestonFilonUniform(**kwargs_surf, alpha=alpha, n=n)
         case 4:
-            return HestonCosine(**kwargs_surf, n=n, L=L, alpha=alpha)
+            return HestonCOS(**kwargs_surf, n=n, L=L, alpha=alpha)
         case 5:
             return HestonChebyshevGPU(**kwargs_surf, alpha=alpha, n=n, dtype=dtype_gpu)
         case 6:
@@ -88,7 +88,7 @@ if __name__ == "__main__":
             1: "Quadrature",
             2: "FilonAdaptive",
             3: "FilonUniform",
-            4: "Cosine",
+            4: "COS",
             5: "ChebyshevGPU",
             6: "QuadratureGPU",
         }[case]

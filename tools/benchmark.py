@@ -22,12 +22,12 @@ from pyheston.heston.objects import HestonBase
 from pyheston_gpu import HestonChebyshevGPU, HestonQuadratureGPU
 
 COS_METHODS = {
-    "CosineL6": (6, -1.0),
-    "CosineAlpha0L6": (6, 0.0),
-    "Cosine": (12, -1.0),
-    "CosineAlpha0": (12, 0.0),
-    "CosineL24": (24, -1.0),
-    "CosineAlpha0L24": (24, 0.0),
+    "COSL6": (6, -1.0),
+    "COSAlpha0L6": (6, 0.0),
+    "COS": (12, -1.0),
+    "COSAlpha0": (12, 0.0),
+    "COSL24": (24, -1.0),
+    "COSAlpha0L24": (24, 0.0),
 }
 
 # Monkey patch functools.update_wrapper to reduce overhead during benchmarking
@@ -124,8 +124,8 @@ class BenchmarkHeston:
         )
 
     def hsurf_cosine(self, n, alpha, L):
-        """Heston Cosine pricing surface."""
-        return self.build_hsurf(HestonCosine, n=n, L=L, alpha=alpha)
+        """Heston COS pricing surface."""
+        return self.build_hsurf(HestonCOS, n=n, L=L, alpha=alpha)
 
     def hsurf_filon_uniform(self, n):
         """Heston Filon Uniform pricing surface."""

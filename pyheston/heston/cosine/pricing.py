@@ -1,5 +1,5 @@
 """
-Cosine Method from Fang Fang - Oosterlee
+COS Method from Fang Fang - Oosterlee
 """
 
 import cmath
@@ -21,7 +21,7 @@ from pyheston.special import expm1
 )
 def heston_price_cosine(k, fwd, log_fwdk, disc, t, v0b, int_cosine, alpha, flag_call):
     """
-    Cosine method for calculating Heston price. Calculate Put price and not call
+    COS method for calculating Heston price. Calculate Put price and not call
     """
 
     if (k <= 0) or (k == +np.inf):
