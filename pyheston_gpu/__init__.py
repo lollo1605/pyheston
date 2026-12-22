@@ -1,3 +1,21 @@
+"""
+=====================================================
+:mod:`pyheston_gpu`
+=====================================================
+
+.. currentmodule:: pyheston_gpu
+
+GPU-accelerated API for Heston option pricing.
+
+.. autosummary::
+   :toctree: _autosummary
+   :recursive:
+
+    HestonChebyshevGPU
+    HestonQuadratureGPU
+
+"""
+
 import warnings
 
 try:
