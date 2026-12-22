@@ -23,7 +23,6 @@ docs = [
   "sphinx>=7.2",
   "numpydoc>=1.6",
   "sphinx-autoapi>=3.0",
-  "myst-parser>=3.0",
   "pydata-sphinx-theme",
   "sphinx-copybutton",
   "sphinx-design",

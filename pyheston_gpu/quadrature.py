@@ -26,8 +26,11 @@ def quadrature_gpu(n, method, dtype):
 class HestonQuadratureGPU(HestonQuadrature):
     """GPU-accelerated quadrature Heston surface.
 
-    Computation uses CuPy/CUDA; returned pricing and distribution values are
-    copied back to NumPy arrays on the host.
+    Notes
+    -----
+
+    Computation uses CuPy/CUDA and requires a compatible GPU.
+    Returned pricing and distribution values are copied back to NumPy arrays on the host.
     """
 
     def __init__(

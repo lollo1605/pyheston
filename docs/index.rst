@@ -11,7 +11,7 @@ European option pricing under the Heston stochastic-volatility model.
       :text-align: center
       :header: Project overview
 
-      Installation & Quick Start.
+      Installation, quick start, and Chebyshev theory.
 
       .. card-footer::
 
@@ -27,7 +27,7 @@ European option pricing under the Heston stochastic-volatility model.
       :text-align: center
       :header: API reference
 
-      Heston pricing surfaces, calibration, and Black-Scholes utilities.
+      Pricing, distribution, and calibration interfaces.
 
       .. card-footer::
 
@@ -37,7 +37,6 @@ European option pricing under the Heston stochastic-volatility model.
             :click-parent:
 
             Browse the API
-
 
 .. toctree::
    :hidden:

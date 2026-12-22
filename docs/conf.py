@@ -21,13 +21,9 @@ extensions = [
     "sphinx_copybutton",
     "numpydoc",
     "sphinx_design",
-    "myst_parser",
 ]
 
-source_suffix = {
-    ".rst": "restructuredtext",
-    ".md": "markdown",
-}
+source_suffix = ".rst"
 
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
