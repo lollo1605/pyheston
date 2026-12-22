@@ -87,7 +87,6 @@ autosummary_context["method_owners"] = {
 numpydoc_show_class_members = False
 
 autodoc_default_options = {"show-inheritance": True}
-autodoc_mock_imports = ["cupy", "cupyx"]
 
 # If true, '()' will be appended to :func: etc. cross-reference text.
 add_function_parentheses = False

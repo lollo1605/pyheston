@@ -19,6 +19,7 @@ classifiers = [
 [project.optional-dependencies]
 dev = ["black", "pytest"]
 docs = [
+  "cupy-cuda12x",        # needed to import GPU classes
   "sphinx>=7.2",
   "numpydoc>=1.6",
   "sphinx-autoapi>=3.0",
