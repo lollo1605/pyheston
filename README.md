@@ -33,7 +33,7 @@ Optional dependencies can be installed from the checkout:
 - MKL acceleration: `pip install -e ".[mkl]"`. Requires an Intel CPU.
   Replaces SciPy for faster DCT-II calculations.
 - GPU support: `pip install -e ".[gpu]"` (CuPy for CUDA 12). Requires
-  a working CUDA installation and a compatible GPU. Only useful for
+  the CUDA toolkit, nvcc, a compatible host C++ compiler and a compatible GPU. Only useful for
   a large values of `N` (number of characteristic-function evaluation).
   For smaller problems, the CPU implementation is faster.
 - Research tools: `pip install -e ".[tools]"`.
@@ -73,7 +73,6 @@ Increase `n` to check numerical convergence.
 Create a fresh surface after changing parameters or resolution, since instances
 cache intermediate results.
 
-When running on GPU, the first import compiles the kernels.
 Without CuPy, importing `pyheston_gpu` warns and aliases its classes to the CPU
 versions (GPU-only arguments such as `dtype` are not supported).
 

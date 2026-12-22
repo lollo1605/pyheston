@@ -1,4 +1,3 @@
-import subprocess
 from pathlib import Path
 from functools import cache
 
@@ -7,38 +6,21 @@ import numpy as np
 
 # load the module
 script_dir = Path(__file__).parent
-path_cubin = script_dir.parent / "gpu_cache/kernels.cubin"
 
 
 @cache
 def _get_module():
-    # check that cubin file exist
-    if not path_cubin.exists():
-        # get device property
-        major = cp.cuda.runtime.getDeviceProperties(0)["major"]
-        minor = cp.cuda.runtime.getDeviceProperties(0)["minor"]
-        gpu_arch = f"{major}{minor}"
+    cuda_dir = script_dir / "cuda"
+    source = (cuda_dir / "kernels.cu").read_text()
 
-        # Ensure output directory exists
-        path_cubin.parent.mkdir(parents=True, exist_ok=True)
-
-        # Run nvcc
-        cmd = [
-            "nvcc",
-            "--cubin",
-            f"--gpu-architecture=sm_{gpu_arch}",
+    return cp.RawModule(
+        code=source,
+        backend="nvcc",
+        options=(
             "--std=c++17",
-            "--allow-unsupported-compiler",
-            "-o",
-            str(path_cubin),
-            str(script_dir / "cuda/kernels.cu"),
-        ]
-
-        print("Running:", " ".join(cmd))
-        subprocess.run(cmd, check=True)
-        print(f"Compilation completed. Output: {path_cubin}")
-
-    return cp.RawModule(path=str(path_cubin))
+            f"-I{cuda_dir}",
+        ),
+    )
 
 
 ########################################################################################################################
@@ -46,7 +28,7 @@ def _get_module():
 
 
 def _load_kernel(name):
-    """Load a kernel from the compiled CUDA module."""
+    """Load a kernel from the CUDA module."""
 
     def kernel(*args, dtype=np.float64, **kwargs):
         name_ = f"{name}_32" if dtype == np.float32 else f"{name}_64"

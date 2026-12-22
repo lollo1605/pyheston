@@ -44,7 +44,7 @@ Two parallel packages with mirrored class names:
 - `pyheston/` — CPU implementation built on NumPy/SciPy/Numba.
   - `pyheston/heston/` — one subpackage per numerical method: `chebyshev/`, `cosine/`, `filon/`, `quadrature/`. `characteristic/` holds the Heston characteristic function variants (`characteristic.py`, `characteristic_legacy.py`, and gradient versions), which the method subpackages consume. `pricing.py`, `distribution.py`, `pricing_gradient.py` build on these.
   - `pyheston/special/` — special functions implemented with NumPy.
-- `pyheston_gpu/` — CuPy port exposing the same API as `HestonChebyshevGPU` and `HestonQuadratureGPU`, with CUDA kernels in `pyheston_gpu/cuda/*.cu|cuh` (precompiled cubin cached in `gpu_cache/`). If CuPy is not installed, `pyheston_gpu` emits a RuntimeWarning and aliases the GPU classes to their CPU counterparts (so GPU-specific options like `dtype` are unavailable). The first GPU import compiles the kernels. GPU acceleration only pays off for large `N`.
+- `pyheston_gpu/` — CuPy port exposing the same API as `HestonChebyshevGPU` and `HestonQuadratureGPU`, with CUDA kernels in `pyheston_gpu/cuda/*.cu|cuh`. If CuPy is not installed, `pyheston_gpu` emits a RuntimeWarning and aliases the GPU classes to their CPU counterparts (so GPU-specific options like `dtype` are unavailable). GPU acceleration only pays off for large `N`.
 
 Key design points to understand before changing code:
 
@@ -59,4 +59,3 @@ Key design points to understand before changing code:
 - Tests typically parametrize over both CPU and GPU classes with matching kwargs, so keep CPU/GPU signatures in sync when changing either package.
 - Docstrings follow NumPy style (Sphinx autosummary/napoleon in `docs/`); document public classes and methods accordingly.
 - Formatting is enforced with `black` only; there are no other linters configured.
-
