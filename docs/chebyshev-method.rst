@@ -36,15 +36,46 @@ For the Heston pricing application, the paper establishes the required regularit
 Numerical evidence
 ------------------
 
-The paper compares Chebyshev with COS, quadrature, and Filon methods. Its experiments illustrate the strike dependence of absolute error, convergence with the number of characteristic-function evaluations :math:`N`, and runtime trade-offs. The results depend on the parameter configuration: no method dominates in every case.
+The paper compares Chebyshev with COS, quadrature, and Filon methods. Its experiments illustrate the strike dependence of absolute error, convergence with the number of characteristic-function evaluations :math:`N`, and runtime trade-offs. 
+Below we report representative plots from the paper using
+the following parameters:
 
-.. admonition:: Figure placeholder: paper Figure 2
 
-   Absolute pricing errors over an extremely wide strike range (test ID 2, N = 1,024). Insert the figure here. Source: Figure 2 of the accompanying paper.
+.. list-table:: Model parameters
+   :header-rows: 1
+   :align: center
 
-.. admonition:: Figure placeholder: paper Figure 3
+   * - :math:`\kappa`
+     - :math:`\theta`
+     - :math:`\sigma`
+     - :math:`\rho`
+     - :math:`v_0`
+     - :math:`T`
+     - :math:`S_0`
+     - :math:`r`
+   * - 0.5
+     - 0.04
+     - 1.0
+     - -0.9
+     - 0.04
+     - 10.0
+     - 1.0
+     - 0.0
 
-   Maximum absolute pricing error versus number of evaluation points N (test ID 2). Insert the figure here. Source: Figure 3 of the accompanying paper.
+
+.. figure:: _static/images/plot_error_t2_N1024.png
+   :width: 90%
+   :align: center
+   :alt: Absolute pricing errors across strikes
+
+   Absolute errors for an extremely wide strike range (N = 1024)
+
+.. figure:: _static/images/plot_n_error_t2.png
+   :width: 90%
+   :align: center
+   :alt: Absolute pricing errors vs number of evaluation points N
+
+   Maximum absolute error versus number of evaluation points N. Maximum error is evaluated on the strike range corresponding to the 1% ( :math:`K_{min}=0.0057`) and 99% ( :math:`K_{max}=1.5017`) quantiles of the log-spot distribution.
 
 Practical interpretation
 ------------------------

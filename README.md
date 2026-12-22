@@ -6,9 +6,12 @@ The Chebyshev method is described in the paper [_The Chebyshev method for stocha
 
 ## Documentation
 
-- [Installation and quick start](docs/installation.rst)
-- [Chebyshev method: theory and results](docs/chebyshev-method.rst)
-- [API reference](docs/api.rst)
+Documentation is available at [https://lollo1605.github.io/pyheston](https://lollo1605.github.io/pyheston).
+Direct links to the main sections:
+
+- [Installation and quick start](https://lollo1605.github.io/pyheston/installation.html)
+- [Chebyshev method: theory and results](https://lollo1605.github.io/pyheston/chebyshev-method.html)
+- [API reference](https://lollo1605.github.io/pyheston/api.html)
 
 ## Installation
 
