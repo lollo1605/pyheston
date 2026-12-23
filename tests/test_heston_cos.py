@@ -9,7 +9,7 @@ from pyheston import HestonCOS
 from tests.common_heston import p
 
 
-@pytest.fixture
+@pytest.fixture(params=[0.0, -1.0])
 def hsurf(request, p):
     return HestonCOS(
         kappa=p.kappa,
@@ -23,7 +23,6 @@ def hsurf(request, p):
     )
 
 
-@pytest.mark.parametrize("hsurf", [0.0, -1.0], indirect=True)
 @pytest.mark.parametrize("flag_call", [True, False])
 def test_price_fft_matches_price(hsurf, flag_call, p):
     """price_fft prices equal HestonCOS.price at the FFT strikes."""
@@ -40,7 +39,6 @@ def test_price_fft_matches_price(hsurf, flag_call, p):
     np.testing.assert_allclose(prices_fft, prices, rtol=1e-8, atol=1e-10)
 
 
-@pytest.mark.parametrize("hsurf", [0.0, -1.0], indirect=True)
 def test_price_fft_grid_spacing(hsurf, p):
     """FFT strikes correspond to the uniform log-strike grid of the truncation."""
     strikes, _ = hsurf.price_fft(t=p.t, x0=p.x0, r=p.r)

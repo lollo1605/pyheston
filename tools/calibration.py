@@ -25,7 +25,7 @@ vol_mkt = np.array(
 
 ########################################################################################################################
 # Calibrate Heston model parameters
-hsurf, ls = HestonChebyshev.fit_single(t, k, x0, vol_mkt, r=r)
+hsurf, ls = HestonChebyshev.fit(t, k, x0, vol_mkt, r=r)
 
 ########################################################################################################################
 # Plotting the Volatility Surface

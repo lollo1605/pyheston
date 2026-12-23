@@ -60,7 +60,7 @@ def p():
     )
 
 
-@pytest.fixture
+@pytest.fixture(params=["cpu", "gpu"])
 def hsurf(request, p):
     if request.param == "cpu":
         return HestonChebyshev(p.kappa, p.theta, p.sigma, p.rho, p.v0, n=2**10)

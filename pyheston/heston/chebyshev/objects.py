@@ -114,7 +114,7 @@ class HestonChebyshev(HestonBase):
         return self._integral(t, log_fwdk, target="price")
 
     @staticmethod
-    def fit_single(
+    def fit(
         t,
         k,
         x0,

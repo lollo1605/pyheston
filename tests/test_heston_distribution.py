@@ -25,7 +25,6 @@ def _cdf(hsurf, p, log_strike):
     return hsurf.cdf(t=p.t, log_s=log_strike, x0=p.x0, r=p.r)
 
 
-@pytest.mark.parametrize("hsurf", ["cpu", "gpu"], indirect=True)
 def test_pdf_normalization(p, hsurf):
     """Test that the PDF integrates to 1 over the entire domain."""
     pdf = _pdf(hsurf, p)
@@ -35,7 +34,6 @@ def test_pdf_normalization(p, hsurf):
     assert total_probability == pytest.approx(1.0, rel=TOLERANCE)
 
 
-@pytest.mark.parametrize("hsurf", ["cpu", "gpu"], indirect=True)
 @pytest.mark.parametrize(
     "multipliers",
     [
@@ -61,7 +59,6 @@ def test_pdf_cdf_consistency(p, hsurf, multipliers):
     assert cdf_diff_integral == pytest.approx(cdf_diff, rel=TOLERANCE)
 
 
-@pytest.mark.parametrize("hsurf", ["cpu", "gpu"], indirect=True)
 @pytest.mark.parametrize("probability", [0.01, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99])
 def test_ppf_cdf_inversion(p, hsurf, probability):
     """Test that PPF is the inverse of CDF for various probability values."""
@@ -70,7 +67,6 @@ def test_ppf_cdf_inversion(p, hsurf, probability):
     assert cdf == pytest.approx(probability, rel=TOLERANCE)
 
 
-@pytest.mark.parametrize("hsurf", ["cpu", "gpu"], indirect=True)
 def test_option_price_via_pdf_integration(p, hsurf):
     """Test that option price can be computed by integrating PDF against payoff."""
     price = hsurf.price(t=p.t, k=p.k, x0=p.x0, r=p.r)
@@ -90,7 +86,6 @@ def test_option_price_via_pdf_integration(p, hsurf):
     assert price_integral == pytest.approx(price, rel=TOLERANCE)
 
 
-@pytest.mark.parametrize("hsurf", ["cpu", "gpu"], indirect=True)
 def test_fwd_price_via_pdf(p, hsurf):
     """Test that forward price can be computed by integrating PDF against spot."""
 
@@ -108,7 +103,6 @@ def test_fwd_price_via_pdf(p, hsurf):
     assert fwd_integral == pytest.approx(p.fwd, rel=TOLERANCE)
 
 
-@pytest.mark.parametrize("hsurf", ["cpu", "gpu"], indirect=True)
 def test_cumulants(p, hsurf):
     """
     Test that cumulants computed via integration match analytical cumulants.
@@ -143,7 +137,6 @@ def test_cumulants(p, hsurf):
 
 
 @pytest.mark.skip("Benchmark function, not a real test")
-@pytest.mark.parametrize("hsurf", ["cpu", "gpu"], indirect=True)
 def test_plot_cdf_comparison(p, hsurf):
 
     def _pdf(log_s_):
