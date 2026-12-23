@@ -44,7 +44,7 @@ class HestonQuadratureGPU(HestonQuadrature):
         alpha: float = 0.0,
         mu: float = 0.5,
         method: str = "chebyshev",
-        dtype=np.float64,
+        dtype: type[np.float32] | type[np.float64] = np.float64,
     ):
         """
         Initialize a GPU-accelerated quadrature Heston surface.

@@ -59,7 +59,7 @@ class HestonChebyshevGPU(HestonChebyshev):
         n: int = 150,
         alpha: float = 0.0,
         mu: float = 0.5,
-        dtype=np.float64,
+        dtype: type[np.float32] | type[np.float64] = np.float64,
     ):
         """
         Initialize a GPU-accelerated Chebyshev Heston surface.

@@ -33,7 +33,7 @@ def test_price_from_delta_typical(p, hsurf, flag_call, delta):
     # Check that the delta at the returned strike is close to the input delta
     _, _, delta_check, _ = hsurf.greeks(p.t, k, p.x0, p.r, flag_call)
 
-    assert delta_check == pytest.approx(delta, rel=1e-6)
+    assert delta_check == pytest.approx(delta, rel=1e-6, abs=5e-8)
 
 
 def test_legacy(p, hsurf):

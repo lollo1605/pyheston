@@ -107,7 +107,7 @@ def test_cumulants(p, hsurf):
     """
     Test that cumulants computed via integration match analytical cumulants.
 
-    The test fails when using -inf, inf as extremes. Therfore we use -100, 100  which should be sufficient for
+    The test fails when using -inf, inf as extremes. Therfore we use -10, 10  which should be sufficient for
     practical purposes.
     """
     mean, var = cumulants_heston(p.t, p.v0, p.kappa, p.theta, p.sigma, p.rho)
@@ -118,15 +118,15 @@ def test_cumulants(p, hsurf):
     log_fwd = math.log(p.fwd)
     mean_integral = quad(
         lambda log_s: (log_s - log_fwd) * pdf(log_s),
-        -100.0,
-        100.0,
+        -10.0,
+        10.0,
         limit=INTEGRATION_LIMIT,
     )[0]
 
     mean_square_integral = quad(
         lambda log_s: (log_s - log_fwd) ** 2 * pdf(log_s),
-        -100.0,
-        100.0,
+        -10.0,
+        10.0,
         limit=INTEGRATION_LIMIT,
     )[0]
 

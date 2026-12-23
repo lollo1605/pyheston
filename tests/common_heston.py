@@ -60,13 +60,15 @@ def p():
     )
 
 
-@pytest.fixture(params=["cpu", "gpu"])
+@pytest.fixture(params=["cpu", "gpu32", "gpu64"])
 def hsurf(request, p):
-    if request.param == "cpu":
+    backend = request.param
+    if backend == "cpu":
         return HestonChebyshev(p.kappa, p.theta, p.sigma, p.rho, p.v0, n=2**10)
-    elif request.param == "gpu":
+    else:
         if HestonChebyshevGPU is HestonChebyshev:
             pytest.skip("CuPy is not installed")
-        return HestonChebyshevGPU(p.kappa, p.theta, p.sigma, p.rho, p.v0, n=2**16)
-    else:
-        raise ValueError("Unknown hsurf type")
+        dtype = np.float32 if backend == "gpu32" else np.float64
+        return HestonChebyshevGPU(
+            p.kappa, p.theta, p.sigma, p.rho, p.v0, n=2**16, dtype=dtype
+        )
