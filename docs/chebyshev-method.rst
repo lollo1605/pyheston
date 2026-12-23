@@ -1,45 +1,24 @@
 Chebyshev method: theory and results
 ====================================
 
-This page summarizes the analysis in `The Chebyshev method for stochastic volatility models <https://arxiv.org/pdf/2612.29167>`_. It is an overview, not a substitute for the assumptions and proofs in the paper.
+The Chebyshev method is a new numerical method for pricing European options under the Heston model.
+Its main advantage  is that it provides a uniform absoulte error bound across the entire strike range.
+The method is highly efficient, both in terms of accuracy and computational cost.
 
-From Heston pricing to a Fourier transform
-------------------------------------------
+More details can be found in the paper
+`The Chebyshev method for stochastic volatility models
+<https://arxiv.org/pdf/2612.29167>`_.
 
-The method evaluates the half-range Fourier transform of a complex-valued, exponentially decaying function arising in Heston option pricing, after applying a Black-Scholes control variate. For a suitable function :math:`f`,
 
-.. math::
+Numerical results
+-----------------
 
-   F(\omega)=\int_0^\infty e^{-i\omega x}f(x)\,dx.
+The numerical experiments contained in the paper investigate two important properties:
 
-A change of variables maps the positive half-line to :math:`[-1,1]`. Expanding the transformed function in Chebyshev polynomials, equivalently a cosine series, yields
+- **Accuracy across strikes:** How pricing errors behave over a wide range of strikes, including extreme values.
+- **Convergence and efficiency:** How the maximum absolute pricing error decreases with the number of characteristic-function evaluations, compared with alternative numerical methods.
 
-.. math::
-
-   F_N(\omega)=\sum_{n=0}^N a_n I_n(i\omega/c),
-
-where :math:`c>0` is a scaling parameter, :math:`a_n` are cosine/Chebyshev coefficients, and :math:`I_n` are the transform weights defined in Section 3 of the paper. The coefficients are obtained from regularly spaced angular nodes using a DCT-II; the weights can be evaluated recursively.
-
-Error control
--------------
-
-Theorem 3.3 bounds the transform error by the :math:`L^1` approximation error of the transformed periodic function :math:`h`:
-
-.. math::
-
-   |F(\omega)-F_N(\omega)|\leq \pi\|h-h_N\|_{L^1(\mathbb T)},\qquad \omega\in\mathbb R.
-
-This bound is **uniform in the Fourier frequency**. Under the stronger Wiener-algebra assumption :math:`h\in A(\mathbb T)`, Theorem 3.6 provides a refined bound involving :math:`|I_0(i\omega/c)|` and :math:`\|h-h_N\|_{A(\mathbb T)}`.
-
-For the Heston pricing application, the paper establishes the required regularity and, **with damping parameter** :math:`\alpha=0`, derives a uniform **absolute** pricing-error bound across strikes (Section 3.2). This does not imply a uniform relative error, nor does it remove finite-precision effects.
-
-Numerical evidence
-------------------
-
-The paper compares Chebyshev with COS, quadrature, and Filon methods. Its experiments illustrate the strike dependence of absolute error, convergence with the number of characteristic-function evaluations :math:`N`, and runtime trade-offs. 
-Below we report representative plots from the paper using
-the following parameters:
-
+The following figures reproduce representative results for the following Heston model paramters and pricing options.
 
 .. list-table:: Model parameters
    :header-rows: 1
@@ -63,25 +42,81 @@ the following parameters:
      - 0.0
 
 
+Accuracy across strikes
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Pricing errors on a wide range of strikes are computed for the Chebushev methods and alternative numerical methods.
+Reference prices are computed using a highly accurate quadrature method.
+
+The analysis shows that the Chebyshev method maintains a uniform absolute error across strikes.
+Alternative methods exhibit larger errors at extreme strikes.
+
+
 .. figure:: _static/images/plot_error_t2_N1024.png
    :width: 90%
    :align: center
    :alt: Absolute pricing errors across strikes
 
-   Absolute errors for an extremely wide strike range (N = 1024)
+   Absolute pricing errors across strikes for :math:`N=1024`.
+
+
+Convergence and efficiency
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The second experiment estimates the maximum pricing error as a function of the number of characteristic-function evaluations.
+
+The maximum is computed over the strike interval corresponding to the 1% and 99% quantiles of the underlying spot distribution, with :math:`K_{\min}=0.0057` and :math:`K_{\max}=1.5017`.
 
 .. figure:: _static/images/plot_n_error_t2.png
    :width: 90%
    :align: center
-   :alt: Absolute pricing errors vs number of evaluation points N
+   :alt: Maximum absolute pricing error versus N
 
-   Maximum absolute error versus number of evaluation points N. Maximum error is evaluated on the strike range corresponding to the 1% ( :math:`K_{min}=0.0057`) and 99% ( :math:`K_{max}=1.5017`) quantiles of the log-spot distribution.
+   Maximum absolute pricing error versus the number of characteristic-function evaluations :math:`N`.
 
-Practical interpretation
+
+How the method works
+--------------------
+
+The method evaluates the half-range Fourier transform of a complex-valued and exponentially decaying function arising in Heston option pricing:
+
+.. math::
+
+   F(\omega)=\int_0^\infty e^{-i\omega x}f(x)\,dx.
+
+A change of variables maps the positive half-line to  :math:`[-1,1]`. 
+The transformed function is then approximated via the formula:
+
+.. math::
+
+   F_N(\omega)=\sum_{n=0}^N a_n I_n(i\omega/c).
+
+Here :math:`c>0` is a scaling parameter, :math:`a_n` are Chebyshev coefficients, and :math:`I_n` are transform weights.
+
+The coefficients are computed efficiently using a DCT-II, while the transform weights can be evaluated recursively.
+The DCT-II coefficients can be reused to price options at multiple strikes.
+
+
+Theoretical error bounds
 ------------------------
 
-- **Reusable setup:** Chebyshev coefficients can be cached when pricing multiple strikes for fixed model parameters and maturity.
-- **Accuracy:** Increase ``n`` and compare successive resolutions; the theoretical bound is not a guarantee of machine precision for every implementation or parameter set.
-- **Scope:** The stated uniform strike-wise bound applies under the paper's assumptions and the specified :math:`\alpha=0` formulation.
+A central theoretical result is that the Fourier-transform approximation admits an error bound independent of the Fourier frequency.
+Theorem 3.3 in the paper establishes that
 
-For full derivations, algorithm details, and benchmark configurations, consult Sections 2-4 of the `paper <https://arxiv.org/pdf/2612.29167>`_.
+.. math::
+
+   |F(\omega)-F_N(\omega)|
+   \leq \pi\|h-h_N\|_{L^1(\mathbb T)},
+   \qquad \omega\in\mathbb R.
+
+Under the stronger assumption :math:`h\in A(\mathbb T)`, Theorem 3.6 provides a refined bound.
+
+For option pricing under the Heston model, the paper establishes the required regularity and derives a uniform absolute pricing-error bound across strikes when the damping parameter is :math:`\alpha=0`.
+
+
+Further reading
+---------------
+
+For complete derivations, theoretical assumptions, and detailed
+numerical comparisons, see Sections 2–4 of the
+`paper <https://arxiv.org/pdf/2612.29167>`_.

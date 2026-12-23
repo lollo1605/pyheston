@@ -37,11 +37,11 @@ full = common + distribution
 autosummary_context = {
     "api_methods": {
         "pyheston.HestonBase": full,
-        "pyheston.HestonChebyshev": full + ["fit_single"],
+        "pyheston.HestonChebyshev": full + ["fit"],
         "pyheston.HestonQuadrature": full,
         "pyheston.HestonCOS": common + ["price_fft"],
         "pyheston.HestonFilonAdaptive": common,
-        "pyheston_gpu.HestonChebyshevGPU": full + ["fit_single"],
+        "pyheston_gpu.HestonChebyshevGPU": full + ["fit"],
         "pyheston_gpu.HestonQuadratureGPU": full,
     },
 }
@@ -67,7 +67,10 @@ classes = {
 
 
 def defining_class(cls, method):
-    return next(base for base in cls.__mro__ if method in vars(base))
+    return next(
+        (base for base in cls.__mro__ if method in vars(base)),
+        print(f"NOT FOUND: {cls.__name__}.{method}") or cls,
+    )
 
 
 public_names = {cls: name for name, cls in classes.items()}
@@ -81,7 +84,7 @@ autosummary_context["method_owners"] = {
 }
 
 numpydoc_show_class_members = False
-
+autoclass_content = "both"
 autodoc_default_options = {"show-inheritance": True}
 
 # If true, '()' will be appended to :func: etc. cross-reference text.
