@@ -3,14 +3,9 @@ from functools import lru_cache
 import numpy as np
 from scipy.fft import ifft
 
-from pyheston.heston.cosine.pricing import (
-    _ab,
-    heston_price_cosine,
-    integral_cosine,
-    phi_un,
-)
-from pyheston.heston.cosine.pricing_nobs import phi_un_nobs
+from pyheston.heston.cosine.pricing import _ab, integral_cosine, phi_un
 from pyheston.heston.objects import HestonBase
+from pyheston.heston.pricing import _heston_price
 
 
 class HestonCOS(HestonBase):
@@ -117,8 +112,9 @@ class HestonCOS(HestonBase):
         # calculate integrak using inverse FFT
         phi_un = self.phi_un(t)
         int_cosine = ifft(phi_un, norm="forward").real
+        int_fft = -np.pi * int_cosine
 
-        return log_fwdk_fft, int_cosine
+        return log_fwdk_fft, int_fft
 
     def price_fft(
         self,
@@ -176,7 +172,7 @@ class HestonCOS(HestonBase):
         fwd = x0 / disc
 
         # find log_fwdk and integrals
-        log_fwdk, int_cosine = self._heston_integral_fft(t)
+        log_fwdk, int_heston = self._heston_integral_fft(t)
 
         # strike
         k = np.exp(np.log(fwd) - log_fwdk)
@@ -184,8 +180,8 @@ class HestonCOS(HestonBase):
         # equivalent Black-Scholes volatility
         v0b = self.v0_bs(t, self.alpha)
 
-        hs = heston_price_cosine(
-            k, fwd, log_fwdk, disc, t, v0b, int_cosine, self.alpha, flag_call
+        hs = _heston_price(
+            k, fwd, log_fwdk, disc, t, v0b, int_heston, self.alpha, flag_call
         )
 
         return k, hs
@@ -222,154 +218,6 @@ class HestonCOSAltTrunc(HestonCOS):
 class HestonCOSnoBS(HestonCOS):
     """COS method without a Black-Scholes control variate."""
 
-    def _phi_un(self, t):
-        a, b = self.ab(t)
-        return phi_un_nobs(
-            self.n, a, b, t, self.v0, self.params, self.flag_call_default
-        )
-
-    def price(
-        self,
-        t: float,
-        k: float | np.ndarray,
-        x0: float,
-        r: float = 0.0,
-        flag_call: bool = True,
-        log_fwdk: float | np.ndarray | None = None,
-    ) -> float | np.ndarray:
-        """
-        Calculate the price of a European vanilla option.
-
-        The model is expressed in terms of maturity forwards.
-
-        Parameters
-        ----------
-        t : float
-            Time to expiry, in years.
-        k : float or ndarray
-            Option strike or strikes.
-        x0 : float
-            Current spot price.
-        r : float, default=0.0
-            Discount rate.
-        flag_call : bool, default=True
-            If True, price a call; otherwise, price a put.
-        log_fwdk : float or ndarray or None, default=None
-            Precomputed ``log(fwd / k)``. If None, it is computed internally.
-
-        Returns
-        -------
-        price : float or ndarray
-            Discounted option price or prices.
-
-        Notes
-        -----
-        Unlike :meth:`~pyheston.HestonBase.price`, this method evaluates
-        the COS expansion directly, without a Black-Scholes control variate.
-        Put-call parity is applied when the requested option type differs
-        from the one used in the COS expansion.
-
-        Examples
-        --------
-        Price one-year calls at three strikes.
-
-        >>> import numpy as np
-        >>> from pyheston import HestonCOSnoBS
-        >>> surface = HestonCOSnoBS(
-        ...     kappa=2.0, theta=0.04, sigma=0.3, rho=-0.7, v0=0.04, n=256
-        ... )
-        >>> strikes = np.array([90.0, 100.0, 110.0])
-        >>> prices = surface.price(t=1.0, k=strikes, x0=100.0, r=0.03)
-        """
-
-        # forward price and discount factor
-        disc = np.exp(-r * t)
-        fwd = x0 / disc
-
-        # integral
-        if log_fwdk is None:
-            log_fwdk = self.log_fwdk(fwd, k)
-        int_cosine = self._integral_price(t, log_fwdk)
-
-        # calculate price based on self.flag_call_default
-        hs = disc * fwd * np.exp(self.alpha * log_fwdk) * int_cosine
-
-        #  use put-call parity if needed
-        if flag_call and not self.flag_call_default:
-            hs += disc * (fwd - k)
-        elif not flag_call and self.flag_call_default:
-            hs -= disc * (fwd - k)
-
-        return hs
-
-    def price_fft(
-        self,
-        t: float,
-        x0: float,
-        r: float = 0.0,
-        flag_call: bool = True,
-    ) -> tuple[np.ndarray, np.ndarray]:
-        """
-        Calculate price of a Vanilla option for strikes given by FFT grid.
-
-        Heston Model is rewritten in terms of T-Forwards so that mu = 0.
-
-        Parameters
-        ----------
-        t: float
-            Time to expiry (in years).
-        x0: float
-            Current value of underlying.
-        r: float, default = 0.0
-            Risk-free rate. Default = 0.0.
-        flag_call: bool, default = True
-            True for call option False for put.
-
-        Returns
-        -------
-        k:  np.ndarray
-            Strikes of FFT grid.
-        hs: np.ndarray
-            Option prices.
-
-        Warnings
-        --------
-        The FFT strike grid is determined internally and contains exactly
-        ``n`` strikes. It cannot be supplied by the caller. To price at
-        user-specified strikes, use :meth:`price` instead.
-
-        Examples
-        --------
-        Price one-year calls across the FFT strike grid. The method
-        returns the strikes and their corresponding prices.
-
-        >>> from pyheston import HestonCOS
-        >>> surface = HestonCOS(
-        ...     kappa=2.0, theta=0.04, sigma=0.3, rho=-0.7, v0=0.04, n=256
-        ... )
-        >>> strikes, prices = surface.price_fft(
-        ...     t=1.0, x0=100.0, r=0.03, flag_call=True
-        ... )
-
-        """
-
-        # forward price and discount factor
-        disc = np.exp(-r * t)
-        fwd = x0 / disc
-
-        # find log_fwdk and integrals
-        log_fwdk, int_cosine = self._heston_integral_fft(t)
-
-        # strike
-        k = np.exp(np.log(fwd) - log_fwdk)
-
-        # calculate price based on self.flag_call_default
-        hs = disc * fwd * np.exp(self.alpha * log_fwdk) * int_cosine
-
-        #  use put-call parity if needed
-        if flag_call and not self.flag_call_default:
-            hs += disc * (fwd - k)
-        elif not flag_call and self.flag_call_default:
-            hs -= disc * (fwd - k)
-
-        return k, hs
+    def _v0_bs(self, t, alpha):
+        """Return 0 for no Black-Scholes control variate"""
+        return 0.0

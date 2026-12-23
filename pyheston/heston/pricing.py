@@ -44,15 +44,18 @@ def _bs_price(k, fwd, log_fwdk, disc, t, v0, flag_call):
     """
     Black-Scholes price for variance v0 = sigma^2
     """
-
+    phi = 1.0 if flag_call else -1.0
     sigma2t = v0 * t
+
+    # zero volatility/zero time limit
+    if sigma2t == 0:
+        return disc * max(phi * (fwd - k), 0.0)
 
     # Black Scholes pricing
     sqrt_sigma2t = math.sqrt(sigma2t)
     dplus = log_fwdk / sqrt_sigma2t + sqrt_sigma2t / 2
     dminus = dplus - sqrt_sigma2t
 
-    phi = 1.0 if flag_call else -1.0
     n1 = ndtr(phi * dplus)
     n2 = ndtr(phi * dminus)
 

@@ -6,31 +6,10 @@ import cmath
 import math
 
 import numpy as np
-from numba import guvectorize, njit, vectorize
+from numba import guvectorize, njit
 
 from pyheston.heston.characteristic import log_heston_cf
-from pyheston.heston.pricing import _bs_price
 from pyheston.special import expm1
-
-
-@vectorize(
-    "f8(f8, f8, f8, f8, f8, f8, f8, f8, b1)",
-    cache=True,
-    target="parallel",
-    nopython=True,
-)
-def heston_price_cosine(k, fwd, log_fwdk, disc, t, v0b, int_cosine, alpha, flag_call):
-    """
-    COS method for calculating Heston price. Calculate Put price and not call
-    """
-
-    if (k <= 0) or (k == +np.inf):
-        raise ValueError("invalid value for k")
-
-    # exact Black-Scholes limit price
-    bs = _bs_price(k, fwd, log_fwdk, disc, t, v0b, flag_call)
-
-    return bs + disc * fwd * math.exp(alpha * log_fwdk) * int_cosine
 
 
 @guvectorize(
@@ -155,10 +134,8 @@ def U(n, a, b, flag_call):
     assert b > a, "invalid extremes"
 
     if flag_call:
-
-        u = U_put(
-            n, -b, -a
-        )  # U function for call options is the same as for put options with a change of sign in extremes
+        # U function for call options is the same as for put options with a change of sign in extremes
+        u = U_put(n, -b, -a)
 
         # odd terms are changed sign
         u[1::2] *= -1.0
