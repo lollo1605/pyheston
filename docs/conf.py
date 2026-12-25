@@ -20,6 +20,7 @@ extensions = [
     "sphinx_copybutton",
     "numpydoc",
     "sphinx_design",
+    "sphinx_sitemap",
 ]
 
 source_suffix = ".rst"
@@ -136,6 +137,9 @@ def linkcode_resolve(domain, info):
 
 
 # -- HTML output ------------------------------------------------------------
+
+html_baseurl = "https://lollo1605.github.io/pyheston/"
+sitemap_url_scheme = "{link}"  # No language or version subdirectory.
 
 html_theme = "pydata_sphinx_theme"
 html_title = "PyHeston documentation"

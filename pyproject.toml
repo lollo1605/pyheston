@@ -26,6 +26,7 @@ docs = [
   "pydata-sphinx-theme",
   "sphinx-copybutton",
   "sphinx-design",
+  "sphinx-sitemap",
 ]
 mkl = ["mkl_fft"]
 gpu = ["cupy-cuda12x"]
