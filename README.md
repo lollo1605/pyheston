@@ -15,12 +15,28 @@ Direct links to the main sections:
 
 ## Installation
 
-Python 3.12 or newer is required. For a minimal installation:
+Python 3.12 or newer is required. Install PyHeston directly from PyPI:
+
+```bash
+python -m pip install pyheston
+```
+
+You can install optional dependencies as follows
+
+```bash
+python -m pip install "pyheston[mkl]"      # Install mkl_fft for faster DCT-II on Intel CPUs
+python -m pip install "pyheston[gpu]"      # Install cupy for GPU acceleration. Requires CUDA 12 and a compatible GPU.
+python - m pip install "pyheston[mkl,gpu]" # Install both mkl_fft and cupy
+```
+
+To modify the source or contribute, clone the repository and install it in
+editable mode with the development dependencies:
 
 ```bash
 git clone https://github.com/lollo1605/pyheston.git
 cd pyheston
-pip install -e .
+python -m pip install -e .[dev]
+python -m pytest tests  # Run tests to verify installation
 ```
 
 ## Quick start
