@@ -166,7 +166,7 @@ class HestonChebyshev(HestonBase):
         >>> strikes = np.array([90.0, 100.0, 110.0])
         >>> market_vols = np.array([[0.23, 0.20, 0.19],
         ...                         [0.22, 0.20, 0.21]])
-        >>> surface, residual = HestonChebyshev.fit_single(
+        >>> surface, residual = HestonChebyshev.fit(
         ...     t=expiries, k=strikes, x0=100.0, vol_mkt=market_vols, r=0.03
         ... )
         >>> fitted_vols = np.vstack(
