@@ -372,7 +372,6 @@ class HestonBase(ABC):
         # calculate Heston integral
         if log_fwdk is None:
             log_fwdk = self.log_fwdk(fwd, k)
-
         int_heston = self._integral_price(t, log_fwdk)
 
         # equivalent Black-Scholes volatility
@@ -444,11 +443,11 @@ class HestonBase(ABC):
         # forward price and discount factor
         disc = np.exp(-r * t)
         fwd = x0 / disc
-        if log_fwdk is None:
-            log_fwdk = self.log_fwdk(fwd, k)
 
         # calculate log_fwdk and price
-        hs = self.price(t, k, x0, r, flag_call)
+        if log_fwdk is None:
+            log_fwdk = self.log_fwdk(fwd, k)
+        hs = self.price(t, k, x0, r, flag_call, log_fwdk)
 
         # calculate volatility. use put-call parity to get call price if put
         hs_call = hs - disc * (k - fwd) if not flag_call else hs
