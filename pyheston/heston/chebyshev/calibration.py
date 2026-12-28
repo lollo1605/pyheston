@@ -100,7 +100,7 @@ class CalibrationHeston:
         v0_approx = np.interp(1 / 6, self.t, v2t) * 6
         theta_approx = np.nanmean(self.vol_mkt**2)
 
-        _x0 = np.array([v0_approx, 1.0, theta_approx, 0.01, 0.0])
+        _x0 = np.array([v0_approx, 1.0, theta_approx, 0.5, 0.0])
         return _x0
 
     def fit(self, x0=None):
